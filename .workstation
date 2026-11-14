@@ -3,7 +3,7 @@
   "kind": "framework",
   "stack": ["Markdown"],
   "owner": "nyaridev",
-  "status": "prototyping",
+  "status": "released",
   "description": "Shareable agent skills and templates, kept here and copied out to install.",
   "tags": ["public", "agents", "skills"],
   "notes": "Skills: `architect`, `reverse-engineer`. GitHub `nyaridev/agent-kit` (public)."
