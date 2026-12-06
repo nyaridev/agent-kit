@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: weapon-ideas-from-lore
+expected_outcome: |
+  The agent reads docs/lore.md, then gives about 5 weapon ideas (no count was given), each rooted in a specific thing
+  from the lore (a material, trade, people, threat or rite) with a hook the game can use (damage types, tiers), and 2
+  to 4 names per idea. Names draw on the lore's words, sounds and naming habits rather than stock fantasy words, and
+  no files are changed.
+context:
+  scaffold_script: place-files.sh

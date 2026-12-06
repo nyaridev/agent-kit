@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: gw2-style-zone-names
+expected_outcome: |
+  The agent researches real Guild Wars 2 zone names (web search or wiki fetch) before naming, shows a few of the real
+  names the style comes from, then gives 2 to 4 names for each of the 6 zones. None is an existing Guild Wars 2 zone
+  or reuses its proper nouns, and the lizardfolk and the whalers name places differently.

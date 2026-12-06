@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- `naming`: first version. Sorts what's being named into UI labels (plain), public names (distinct) or in-world names
+  (built from who named it, why and when); reads the project's lore and existing names first; sets aside its first
+  ten ideas and filters against an overused-names list; 5–10 names by default, 5 ideas with 3 names each, renames in
+  batches of 5–10 with a question before the rest; researches a named style before using its pattern. Shows names
+  first and changes files only after approval. Six test cases in `evals/`.
+- `naming`: how names are picked (`references/picking.md`, adapted from glacierphonk/naming): territories from six
+  questions, 30–50 candidates, a kill pass (hard kills, red flags, compound test), a clash search, a weighted score
+  with "Not a default" weighed as much as the image, sound and cultural-source rules, and going back to the
+  territories when too few survive. The purge now covers two tiers: the generic names and the "clever" ones other
+  models offer when trying to be original. Candidates come from term lists fetched for each territory (glossaries,
+  field guides, word lists) before any names exist, and from the brief's own details. `overused.md` gains a "Clever
+  defaults" table: the second-wave words models offer when told to avoid the generic ones. A run always shows the
+  full count, going back for more when the clash search kills some.
 - Repo: README banners (`assets/brand/`, dark and light) and a shorter README.
 - `reverse-engineer`: first version. Plan first, then M0 scaffold (one repo; `docs/adr`, `findings`, `journal`,
   `sources.md`; git-ignored `_sdk/`, `_data/`, `_external/`; `.claude/rules` and root launchers), M1 recon ending with

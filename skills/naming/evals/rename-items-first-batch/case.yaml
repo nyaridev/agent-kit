@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: rename-items-first-batch
+expected_outcome: |
+  There are 30 items, so the agent shows a first batch of 5 to 10 items covering different types and tiers, with about
+  3 options each, says how many are left, and asks whether the direction is right before doing the rest. Common items
+  get plain names specific to the world; relics get proper names. data/items.json is not edited yet, and IDs stay as
+  they are.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: dark-fantasy-champions
+expected_outcome: |
+  The agent researches how dark fantasy games like Dark Souls and Darkest Dungeon name characters before naming, then
+  gives exactly 4 champions with 2 to 4 names each, tied to each concept. Names avoid stock dark-fantasy words and
+  shapes and don't copy characters from those games.
