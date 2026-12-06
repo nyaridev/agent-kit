@@ -23,7 +23,7 @@ Skills for Claude Code and any agent that reads `SKILL.md`. Every skill:
 | Skill | Does |
 |---|---|
 | [`architect`](skills/architect/SKILL.md) | Designs a project's architecture, records it as ADRs (`docs/adr/`) and agent rules (`.claude/rules/architecture/`), then builds or migrates it milestone by milestone. |
-| [`naming`](skills/naming/SKILL.md) | Names anything (apps, repos, games, UI labels, items, regions, characters) from your project's own lore and style, avoiding the names AI tools reach for first. Invents game content with names, renames in small approved batches, and researches a named style before copying its pattern. |
+| [`naming`](skills/naming/SKILL.md) | Names anything (apps, repos, games, UI labels, items, regions, characters) from your project's own lore and style. Builds 30–50 candidates from real word lists, cuts the generic names and the "clever" ones AI tools offer next, checks clashes and shows only the best-scoring few. Invents game content with names, renames in small approved batches, and researches a named style before copying its pattern. |
 | [`reverse-engineer`](skills/reverse-engineer/SKILL.md) | Sets up a reverse-engineering project for a game or app, maps its systems, then takes the fastest route: local server emulator, asset extractor or rewrite. Local only, nothing proprietary in git. |
 
 ## Install
@@ -33,6 +33,8 @@ Copy a skill folder into `~/.claude/skills/` for every project, or a project's `
 ```bash
 cp -r skills/architect ~/.claude/skills/
 ```
+
+A skill's `evals/` folder holds its test cases and isn't needed to use it.
 
 ## Use
 
