@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `context-audit`: first version. Inventories a repo's agent-facing text with byte sizes and load classes, classifies
+  every claim (restates, stale, enforce, guardrail, judgment, out), turns enforceable rules into checks proved to fail
+  on a planted violation before their prose goes, then pre-registers and runs a blinded ablation (minimal, domain and
+  full text, 3 fresh runs each, outside the repo) with held-out probe tests and a separate judge model, audits the
+  transcripts for leaks and files never opened, and drops the text that fails the locked prune rule. Guardrails stay
+  in every condition, whole files or single lines, and `prepare` checks it. Three gates: the classification, the pre-registration with its cost, and the deletions. Ships
+  `scripts/inventory.py`, `scripts/ablate.py` and `scripts/selftest.py` (Python standard library). Three test cases
+  in `evals/`.
 - `naming`: first version. Sorts what's being named into UI labels (plain), public names (distinct) or in-world names
   (built from who named it, why and when); reads the project's lore and existing names first; sets aside its first
   ten ideas and filters against an overused-names list; 5–10 names by default, 5 ideas with 3 names each, renames in

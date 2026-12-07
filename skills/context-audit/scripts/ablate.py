@@ -1,0 +1,849 @@
+#!/usr/bin/env python3
+"""Blinded ablation of a repo's agent-facing text. Standard library only.
+
+Every command takes the pre-registration file (references/ablation.md has its format). Its folder is the run folder:
+it sits outside the repo and holds everything the commands write.
+
+  python ablate.py prepare PREREG          one snapshot per condition, checked to differ only in text under test;
+                                           probes checked against the reference; every input file locked by hash
+  python ablate.py run PREREG [--pilot]    every task x condition x replicate in a fresh copy, then its probes
+  python ablate.py audit PREREG            which text files each run opened, reads outside its copy, context leaks
+  python ablate.py grade PREREG            strip and shuffle the diffs, then score each one with the judge
+  python ablate.py score PREREG            check the lock, unblind, apply the prune rule: scorecard.md, verdict.json
+"""
+from __future__ import annotations
+
+import argparse
+import concurrent.futures as cf
+import hashlib
+import json
+import os
+import random
+import re
+import secrets
+import shutil
+import signal
+import stat
+import statistics
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+from pathlib import Path
+
+PIPE, STDOUT = subprocess.PIPE, subprocess.STDOUT
+# Same author, date and message in every copy, so commits say nothing about the condition.
+FIXED_GIT = {
+    "GIT_AUTHOR_NAME": "dev", "GIT_AUTHOR_EMAIL": "dev@example.com", "GIT_AUTHOR_DATE": "2000-01-01T00:00:00Z",
+    "GIT_COMMITTER_NAME": "dev", "GIT_COMMITTER_EMAIL": "dev@example.com", "GIT_COMMITTER_DATE": "2000-01-01T00:00:00Z",
+}
+JUDGE_PROMPT = """You are grading one anonymous attempt at a software task. You see only the change it made (a diff) and \
+any files it built. Grade only what is here.
+
+The task the attempt was given:
+<task>
+{task}
+</task>
+
+Score each rubric item. Give full points only when the attempt clearly meets the item, partial points when it partly \
+does, and 0 when it doesn't or you can't tell. Extra work the rubric doesn't ask for earns nothing.
+
+Rubric:
+{rubric}
+
+<attempt>
+{bundle}
+</attempt>
+
+Reply with one JSON object and nothing else, shaped like {example}."""
+
+
+class Fail(Exception):
+    pass
+
+
+# ---- pre-registration and lock ----------------------------------------------------------------------------------
+
+
+def load(path: str) -> dict:
+    p = Path(path).resolve()
+    cfg = json.loads(p.read_text(encoding="utf-8"))
+    cfg["_path"], cfg["_dir"] = p, p.parent
+    return cfg
+
+
+def at(cfg: dict, path: str) -> Path:
+    """A path from the pre-registration, relative to the run folder."""
+    return (cfg["_dir"] / path).resolve()
+
+
+def under(path: str, roots) -> bool:
+    path = path.strip("/")
+    return any(path == r.strip("/") or path.startswith(r.strip("/") + "/") for r in roots)
+
+
+def digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def patch_paths(text: str) -> set:
+    return {p for m in re.finditer(r"^diff --git a/(\S+) b/(\S+)", text, re.M) for p in m.groups()}
+
+
+def problems(cfg: dict) -> list:
+    need = ("repo", "base", "text_files", "conditions", "tasks", "replicates", "agent", "judge", "rule")
+    errs = [f"missing key: {k}" for k in need if k not in cfg]
+    if errs:
+        return errs
+    names = [c.get("name") for c in cfg["conditions"]]
+    if len(names) < 2 or len(set(names)) != len(names) or not all(names):
+        errs.append("need two or more conditions with distinct names, smallest first")
+    if cfg["agent"].get("model") and cfg["agent"].get("model") == cfg["judge"].get("model"):
+        errs.append("the judge model must differ from the agent model")
+    if not isinstance(cfg["rule"].get("margin"), (int, float)):
+        errs.append("rule.margin must be a number of points")
+    protected = cfg.get("protected", [])
+    lines = cfg.get("protected_text", {})
+    if not isinstance(lines, dict) or not all(isinstance(v, list) and v and all(isinstance(s, str) and s.strip()
+                                                                                for s in v) for v in lines.values()):
+        errs.append("protected_text maps a file to a list of its guardrail lines")
+    elif any(not under(f, cfg["text_files"]) for f in lines):
+        errs.append("protected_text files must be in text_files: other files are the same in every condition anyway")
+    for c in cfg["conditions"]:
+        for path in [*c.get("drop", []), *c.get("replace", {})]:
+            if not under(path, cfg["text_files"]):
+                errs.append(f"condition {c['name']}: {path} is not in text_files")
+            if under(path, protected):
+                errs.append(f"condition {c['name']}: {path} is protected, so it stays in every condition")
+        errs += [f"condition {c['name']}: {s} is missing" for s in c.get("replace", {}).values() if not at(cfg, s).is_file()]
+    for t in cfg["tasks"]:
+        tid = t.get("id", "?")
+        if not at(cfg, t.get("prompt", "")).is_file():
+            errs.append(f"task {tid}: prompt file missing")
+        if not t.get("rubric") and not t.get("probe_cmds"):
+            errs.append(f"task {tid}: needs a rubric or probe_cmds")
+        if t.get("probe_cmds") and not t.get("probes"):
+            errs.append(f"task {tid}: probe_cmds need a probes folder held outside the repo")
+        for key in ("start_patch", "reference"):
+            if t.get(key):
+                if not at(cfg, t[key]).is_file():
+                    errs.append(f"task {tid}: {key} missing")
+                elif any(under(p, cfg["text_files"]) for p in patch_paths(at(cfg, t[key]).read_text(encoding="utf-8"))):
+                    errs.append(f"task {tid}: {key} touches text under test")
+    return errs
+
+
+def locked_files(cfg: dict) -> dict:
+    files = [cfg["_path"], *(at(cfg, s) for c in cfg["conditions"] for s in c.get("replace", {}).values())]
+    for t in cfg["tasks"]:
+        files += [at(cfg, t["prompt"]), *(at(cfg, t[k]) for k in ("start_patch", "reference") if t.get(k))]
+        if t.get("probes"):
+            files += sorted(p for p in at(cfg, t["probes"]).rglob("*") if p.is_file())
+    return {os.path.relpath(f, cfg["_dir"]).replace("\\", "/"): digest(f) for f in files}
+
+
+def check_lock(cfg: dict) -> dict:
+    lock_path = cfg["_dir"] / "lock.json"
+    if not lock_path.exists():
+        raise Fail("no lock.json: run prepare first")
+    lock = json.loads(lock_path.read_text(encoding="utf-8"))
+    now = locked_files(cfg)
+    changed = sorted(k for k in lock["files"].keys() | now.keys() if lock["files"].get(k) != now.get(k))
+    if changed:
+        raise Fail("the pre-registration changed after prepare (" + ", ".join(changed) + "). Results can't be scored "
+                   "against a rule written after the runs: undo the change, or start over from prepare.")
+    return lock
+
+
+# ---- processes and copies ---------------------------------------------------------------------------------------
+
+
+def run_proc(cmd, cwd, timeout, stdin=None, stdout=None, stderr=None, shell=False, env=None):
+    """Run a process; return (exit code, captured stdout), with code None when it timed out and its tree was killed."""
+    group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+    p = subprocess.Popen(cmd, cwd=cwd, shell=shell, env=env, stdin=PIPE if stdin is not None else subprocess.DEVNULL,
+                         stdout=stdout or subprocess.DEVNULL, stderr=stderr or subprocess.DEVNULL, **group)
+    try:
+        out, _ = p.communicate(stdin, timeout=timeout)
+        return p.returncode, out or b""
+    except subprocess.TimeoutExpired:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
+        else:
+            os.killpg(p.pid, signal.SIGKILL)
+        p.communicate()
+        return None, b""
+
+
+def git(cwd, *args, env=None) -> bytes:
+    cmd = ["git", "-c", "core.autocrlf=false", "-c", "core.safecrlf=false", "-c", "commit.gpgsign=false", *args]
+    r = subprocess.run(cmd, cwd=cwd, capture_output=True, env=env)
+    if r.returncode:
+        raise Fail(f"git {args[0]} failed in {cwd}: {r.stderr.decode(errors='replace').strip()}")
+    return r.stdout
+
+
+def rmtree(path: Path) -> None:
+    def writable(func, p, *_):
+        os.chmod(p, stat.S_IWRITE)  # git marks its objects read-only, which stops a plain rmtree on Windows
+        func(p)
+    if path.exists():
+        shutil.rmtree(path, **({"onexc": writable} if sys.version_info >= (3, 12) else {"onerror": writable}))
+
+
+def tail(data: bytes, n: int = 2000) -> str:
+    return data.decode("utf-8", errors="replace")[-n:]
+
+
+def listing(root: Path) -> dict:
+    return {p.relative_to(root).as_posix(): p.stat().st_size for p in root.rglob("*") if p.is_file()}
+
+
+def extract(repo: Path, commit: str, dest: Path) -> None:
+    dest.mkdir(parents=True)
+    p = subprocess.Popen(["git", "-c", "core.autocrlf=false", "archive", "--format=tar", commit], cwd=repo, stdout=PIPE)
+    with tarfile.open(fileobj=p.stdout, mode="r|") as tar:
+        tar.extractall(dest, **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))
+    if p.wait():
+        raise Fail(f"git archive {commit} failed")
+
+
+def build(cfg: dict, base: Path, cond: dict, dest: Path) -> None:
+    shutil.copytree(base, dest)
+    for path in cond.get("drop", []):
+        target = dest / path
+        if target.is_dir():
+            shutil.rmtree(target)
+        elif target.is_file():
+            target.unlink()
+        else:
+            raise Fail(f"condition {cond['name']}: {path} is not in the base commit")
+        parent = target.parent
+        while parent != dest and not any(parent.iterdir()):  # an empty .claude/skills/ would hint at what was dropped
+            parent.rmdir()
+            parent = parent.parent
+    for path, src in cond.get("replace", {}).items():
+        (dest / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(at(cfg, src), dest / path)
+
+
+def lost_lines(snapshot: Path, protected_text: dict) -> list:
+    """Guardrail lines a snapshot lacks, compared with whitespace collapsed because rule lines wrap."""
+    lost = []
+    for name, lines in protected_text.items():
+        f = snapshot / name
+        if not f.is_file():
+            lost.append(f"{name} is missing")
+            continue
+        text = " ".join(f.read_text(encoding="utf-8", errors="replace").split())
+        lost += [f"{name}: {s.strip()}" for s in lines if " ".join(s.split()) not in text]
+    return lost
+
+
+def auto_loaded(root: Path, text_files) -> set:
+    """Text files that reach the agent without a Read (root, folder and path-scoped rules, and what they @import)."""
+    from inventory import imports, load_class  # the sibling script; a copied skill keeps both
+
+    auto = set()
+    for t in text_files:
+        f = root / t
+        if f.is_file():
+            text = f.read_text(encoding="utf-8", errors="replace")
+            if load_class(t, text) in ("always", "folder", "path"):
+                auto.add(t)
+                for imp in imports(text):
+                    target = (Path(t).parent / imp).as_posix().removeprefix("./")
+                    auto.update(x for x in text_files if x == target)
+    return auto
+
+
+def make_copy(cfg: dict, snapshot: Path, task: dict, dest: Path) -> str:
+    """A fresh repo with one commit, the task's start patch and setup applied. Returns the base commit."""
+    shutil.copytree(snapshot, dest)
+    git(dest, "init", "-q")
+    if task.get("start_patch"):
+        git(dest, "apply", "--whitespace=nowarn", str(at(cfg, task["start_patch"])))
+    if task.get("setup"):
+        code, out = run_proc(task["setup"], dest, cfg.get("setup_timeout", 1800), shell=True, stdout=PIPE, stderr=STDOUT)
+        if code != 0:
+            raise Fail(f"setup for task {task['id']} failed ({'timed out' if code is None else code}): {tail(out, 600)}")
+    git(dest, "add", "-A")
+    git(dest, "commit", "-q", "--no-verify", "--allow-empty", "-m", "base", env={**os.environ, **FIXED_GIT})
+    return git(dest, "rev-parse", "HEAD").decode().strip()
+
+
+def run_probes(cfg: dict, task: dict, repo: Path) -> list:
+    if task.get("probes"):
+        shutil.copytree(at(cfg, task["probes"]), repo, dirs_exist_ok=True)
+    results = []
+    for pr in task.get("probe_cmds", []):
+        code, out = run_proc(pr["cmd"], repo, pr.get("timeout", 600), shell=True, stdout=PIPE, stderr=STDOUT)
+        results.append({"name": pr["name"], "points": pr.get("points", 1), "passed": code == 0, "tail": tail(out, 800)})
+    return results
+
+
+def agent_env() -> dict:
+    return {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}  # lets `claude -p` start inside a Claude Code session
+
+
+def command(spec: dict, prompt: str):
+    """The command line from a template, and the prompt for stdin unless the template takes {prompt}."""
+    cmd = [x.replace("{model}", spec.get("model", "")) for x in spec["cmd"]]
+    as_arg = any("{prompt}" in x for x in cmd)
+    cmd = [x.replace("{prompt}", prompt) for x in cmd]
+    exe = shutil.which(cmd[0]) or (cmd[0] if Path(cmd[0]).is_file() else None)
+    if not exe:
+        raise Fail(f"{cmd[0]} is not on PATH")
+    return [exe, *cmd[1:]], None if as_arg else prompt.encode("utf-8")
+
+
+def events(path: Path):
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if line.strip().startswith("{"):
+            try:
+                yield json.loads(line)
+            except ValueError:
+                pass
+
+
+def result_metrics(path: Path) -> dict:
+    found = [e for e in events(path) if e.get("type") == "result"]
+    if not found:
+        return {"transcript": "no result event: tokens and the leak audit are unavailable for this run"}
+    r, usage = found[-1], found[-1].get("usage") or {}
+    keys = ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
+    return {"turns": r.get("num_turns"), "cost_usd": r.get("total_cost_usd"), "agent_ms": r.get("duration_ms"),
+            "agent_error": r.get("is_error"), "agent_stop": r.get("subtype"),
+            "tokens": sum(usage.get(k) or 0 for k in keys)}
+
+
+# ---- prepare ----------------------------------------------------------------------------------------------------
+
+
+def repo_of(cfg: dict) -> Path:
+    return at(cfg, cfg["repo"])
+
+
+def prepare(cfg: dict) -> None:
+    if (cfg["_dir"] / "key.json").exists() or (cfg["_dir"] / "runs").exists():
+        raise Fail("this run folder already has runs: preparing again would let a changed rule score old results. "
+                   "Start a new run folder.")
+    errs = problems(cfg)
+    if errs:
+        raise Fail("pre-registration problems:\n  " + "\n  ".join(errs))
+    repo = repo_of(cfg)
+    if cfg["_dir"] == repo or repo in cfg["_dir"].parents:
+        raise Fail("the run folder must be outside the repo: instruction files above a copy would load into every run")
+    if git(repo, "status", "--porcelain").strip():
+        raise Fail("the repo has uncommitted changes: snapshots come from a commit, so commit the pruned state first")
+    commit = git(repo, "rev-parse", "--verify", cfg["base"] + "^{commit}").decode().strip()
+    snaps = cfg["_dir"] / "snapshots"
+    rmtree(snaps)
+    extract(repo, commit, snaps / "_base")
+    base = listing(snaps / "_base")
+    named = [*cfg["text_files"], *cfg.get("protected", []), *cfg.get("protected_text", {})]
+    missing = [p for p in named if not any(under(f, [p]) for f in base)]
+    if missing:
+        raise Fail("not in the base commit: " + ", ".join(missing))
+    auto = auto_loaded(snaps / "_base", cfg["text_files"])
+    if any(t in auto for t in cfg.get("covered", [])):
+        raise Fail("covered lists files that load without being opened (" + ", ".join(t for t in cfg["covered"]
+                   if t in auto) + "): no transcript shows them read, so only the ablation can judge them")
+    guards = cfg.get("protected_text", {})
+    guarded = auto | auto_loaded(snaps / "_base", list(guards))  # also catches a rule file inside a text_files folder
+    if any(f not in guarded for f in guards):
+        raise Fail("protected_text files must load on their own (root, folder or path-scoped rules): a guardrail in a "
+                   "file the agent may never open protects nothing. Protect that file whole instead.")
+    sizes = {}
+    for cond in cfg["conditions"]:
+        build(cfg, snaps / "_base", cond, snaps / cond["name"])
+        now = listing(snaps / cond["name"])
+        stray = [p for p in base.keys() | now.keys() if base.get(p) != now.get(p) and not under(p, cfg["text_files"])]
+        if stray:
+            raise Fail(f"condition {cond['name']} differs outside the text under test: " + ", ".join(sorted(stray)))
+        lost = lost_lines(snaps / cond["name"], guards)
+        if lost:
+            raise Fail(f"condition {cond['name']} lost guardrail lines from protected_text:\n  " + "\n  ".join(lost))
+        sizes[cond["name"]] = sum(n for p, n in now.items() if under(p, cfg["text_files"]))
+    rmtree(snaps / "_base")
+    largest = snaps / cfg["conditions"][-1]["name"]
+    for task in cfg["tasks"]:
+        if task.get("probes"):
+            pdir = at(cfg, task["probes"])
+            start = patch_paths(at(cfg, task["start_patch"]).read_text(encoding="utf-8")) if task.get("start_patch") else set()
+            for f in (f for f in pdir.rglob("*") if f.is_file()):
+                r = f.relative_to(pdir).as_posix()
+                if under(r, cfg["text_files"]):
+                    raise Fail(f"task {task['id']}: probe {r} would overwrite text under test")
+                if r not in start and (largest / r).is_file() and (largest / r).read_bytes() == f.read_bytes():
+                    raise Fail(f"task {task['id']}: probe {r} is already in the repo, so the agent can see it")
+        if task.get("reference") and task.get("probe_cmds"):
+            print(f"task {task['id']} probes: " + check_probes(cfg, task, largest))
+    lock = {"base": commit, "text_bytes": sizes, "files": locked_files(cfg),
+            "prepared": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    (cfg["_dir"] / "lock.json").write_text(json.dumps(lock, indent=2), encoding="utf-8")
+    shape = ", ".join(f"{k} {v / 1024:.1f} KB" for k, v in sizes.items())
+    print(f"prepared: base {commit[:10]}, text under test per condition: {shape}; locked {len(lock['files'])} files")
+
+
+def check_probes(cfg: dict, task: dict, snapshot: Path) -> str:
+    """Probes must fail before the task is done and pass on the reference solution, or they measure nothing."""
+    full = sum(p.get("points", 1) for p in task["probe_cmds"])
+    got = {}
+    for label, patch in (("before", None), ("reference", task["reference"])):
+        work = Path(tempfile.mkdtemp(prefix="ca-"))
+        try:
+            make_copy(cfg, snapshot, task, work / "w")
+            if patch:
+                git(work / "w", "apply", "--whitespace=nowarn", str(at(cfg, patch)))
+            got[label] = sum(p["points"] for p in run_probes(cfg, task, work / "w") if p["passed"])
+        finally:
+            rmtree(work)
+    if got["before"] >= full:
+        raise Fail(f"task {task['id']}: every probe passes before the task is done, so they can't tell runs apart")
+    if got["reference"] < full:
+        raise Fail(f"task {task['id']}: the reference solution scores {got['reference']}/{full} on the probes")
+    return f"{got['before']}/{full} before the task, {full}/{full} with the reference"
+
+
+# ---- run --------------------------------------------------------------------------------------------------------
+
+
+def run(cfg: dict, jobs: int, pilot: bool) -> None:
+    check_lock(cfg)
+    key_path = cfg["_dir"] / "key.json"
+    key = json.loads(key_path.read_text(encoding="utf-8")) if key_path.exists() else {}
+    if not key:
+        for t in cfg["tasks"]:
+            for c in cfg["conditions"]:
+                for rep in range(1, cfg["replicates"] + 1):
+                    key[secrets.token_hex(4)] = {"task": t["id"], "cond": c["name"], "rep": rep}
+        key_path.write_text(json.dumps(key, indent=2), encoding="utf-8")
+    todo = [rid for rid in key if not finished(cfg, rid)]
+    random.shuffle(todo)  # so time of day and rate limits don't line up with a condition
+    if pilot:
+        first = (cfg["tasks"][0]["id"], cfg["conditions"][-1]["name"])
+        todo = [rid for rid in todo if (key[rid]["task"], key[rid]["cond"]) == first][:1]
+    with cf.ThreadPoolExecutor(max(1, jobs)) as pool:
+        results = list(pool.map(lambda rid: one_run(cfg, rid, key[rid]), todo))
+    for rid, m in zip(todo, results):
+        if m.get("error") or m.get("excluded"):
+            print(f"run {rid}: {m.get('error') or m.get('excluded')}")
+    done = sum(finished(cfg, rid) for rid in key)
+    cost = sum(m.get("cost_usd") or 0 for m in results)
+    mins = [m["wall_s"] / 60 for m in results if m.get("wall_s")]
+    print(f"run: {len(results)} this call, {done}/{len(key)} done; cost ${cost:.2f}; "
+          f"median {statistics.median(mins) if mins else 0:.1f} min per run")
+
+
+def finished(cfg: dict, rid: str) -> bool:
+    m = cfg["_dir"] / "runs" / rid / "metrics.json"
+    if not m.exists():
+        return False
+    data = json.loads(m.read_text(encoding="utf-8"))
+    return not data.get("error") and not data.get("excluded")
+
+
+def one_run(cfg: dict, rid: str, info: dict) -> dict:
+    out = cfg["_dir"] / "runs" / rid
+    rmtree(out)
+    out.mkdir(parents=True)
+    task = next(t for t in cfg["tasks"] if t["id"] == info["task"])
+    # The copy lives apart from the run folder, so an agent that looks around can't find the probes or the key.
+    work = Path(tempfile.mkdtemp(prefix="ca-"))
+    repo = work / "w"
+    m = {"copy": str(repo)}
+    try:
+        try:
+            base = make_copy(cfg, cfg["_dir"] / "snapshots" / info["cond"], task, repo)
+        except Fail as e:
+            m["excluded"] = str(e)
+            return m
+        cmd, stdin = command(cfg["agent"], at(cfg, task["prompt"]).read_text(encoding="utf-8"))
+        start = time.time()
+        with open(out / "transcript.jsonl", "wb") as so, open(out / "stderr.txt", "wb") as se:
+            code, _ = run_proc(cmd, repo, cfg["agent"].get("timeout", 1800), stdin, so, se, env=agent_env())
+        m.update(exit=code, wall_s=round(time.time() - start, 1), **result_metrics(out / "transcript.jsonl"))
+        git(repo, "add", "-A")
+        (out / "diff.patch").write_bytes(git(repo, "diff", "--cached", "--no-color", "--no-ext-diff", base))
+        for pattern in task.get("artifacts", []):
+            for f in (f for f in repo.glob(pattern) if f.is_file()):
+                dest = out / "artifacts" / f.relative_to(repo)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(f, dest)
+        m["probes"] = run_probes(cfg, task, repo)
+    except Exception as e:  # one broken run must not stop the others
+        m["error"] = f"{type(e).__name__}: {e}"
+    finally:
+        (out / "metrics.json").write_text(json.dumps(m, indent=2), encoding="utf-8")
+        rmtree(work)
+    return m
+
+
+# ---- audit ------------------------------------------------------------------------------------------------------
+
+# Absolute paths in a shell command; the look-behinds keep URLs (https://host/tmp/x) out.
+OUTSIDE = re.compile(r"(?:(?<![\w/])[A-Za-z]:[\\/]|(?<![\w/])~[\\/]|(?<![\w:/.~-])/(?:home|Users|tmp|etc|var|opt|[a-zA-Z])/)"
+                     r"[^\s'\"`;|&<>()]*")
+
+
+def locate(path: str, cwd: str):
+    """The path relative to the copy, or None when it points outside it."""
+    q = path.replace("\\", "/")
+    m = re.match(r"^/([a-zA-Z])/(.*)$", q)  # Git Bash style /c/Users/...
+    if m:
+        q = f"{m.group(1)}:/{m.group(2)}"
+    if not re.match(r"^([A-Za-z]:/|/|~)", q):
+        return q[2:] if q.startswith("./") else q
+    c = cwd.replace("\\", "/").rstrip("/")
+    if q.lower() == c.lower():
+        return ""
+    return q[len(c) + 1:] if q.lower().startswith(c.lower() + "/") else None
+
+
+def tool_uses(event: dict):
+    if event.get("type") == "assistant":
+        for c in (event.get("message") or {}).get("content") or []:
+            if isinstance(c, dict) and c.get("type") == "tool_use":
+                yield c.get("name"), c.get("input") or {}
+
+
+def scan_transcript(path: Path, cwd_hint: str, text_files) -> dict:
+    lower = {t.strip("/").lower(): t for t in text_files}
+
+    def entry(rel: str):
+        r = rel.strip("/").lower()
+        return next((t for tl, t in lower.items() if r == tl or r.startswith(tl + "/")), None)
+
+    opened, outside, context, cwd = set(), set(), {}, cwd_hint
+    for e in events(path):
+        if e.get("type") == "system" and e.get("subtype") == "init":
+            cwd = e.get("cwd") or cwd
+            for k, v in e.items():
+                if isinstance(v, list):
+                    context[k] = sorted({x.get("name", json.dumps(x)) if isinstance(x, dict) else str(x) for x in v})
+        for name, inp in tool_uses(e):
+            if name == "Skill":
+                skill = str(inp.get("skill") or inp.get("name") or inp.get("command") or "").split(":")[-1]
+                opened |= {t for t in text_files if re.search(rf"(^|/)skills/{re.escape(skill)}(/|$)", t)}
+                continue
+            paths = [v for k, v in inp.items() if k in ("file_path", "path", "notebook_path") and isinstance(v, str)]
+            command = inp.get("command", "") if name == "Bash" else ""
+            paths += OUTSIDE.findall(command)
+            for tl, t in lower.items():
+                if tl in command.lower():
+                    opened.add(t)
+            for p in paths:
+                rel = locate(p, cwd)
+                if rel is None:
+                    outside.add(p)
+                elif name not in ("Grep", "Glob") and entry(rel):
+                    opened.add(entry(rel))
+    return {"opened": sorted(opened), "outside": sorted(outside), "context": context}
+
+
+def audit(cfg: dict) -> None:
+    key = json.loads((cfg["_dir"] / "key.json").read_text(encoding="utf-8"))
+    order = [c["name"] for c in cfg["conditions"]]
+    snaps = cfg["_dir"] / "snapshots"
+    present = {c: {t for t in cfg["text_files"] if (snaps / c / t).exists()} for c in order}
+    runs, seen = {}, {c: 0 for c in order}
+    opened = {t: {c: 0 for c in order} for t in cfg["text_files"]}
+    contexts = {c: {} for c in order}
+    for rid, info in key.items():
+        tpath, mpath = cfg["_dir"] / "runs" / rid / "transcript.jsonl", cfg["_dir"] / "runs" / rid / "metrics.json"
+        if not tpath.exists() or not mpath.exists():
+            continue
+        cwd = json.loads(mpath.read_text(encoding="utf-8")).get("copy", "")
+        r = scan_transcript(tpath, cwd, cfg["text_files"])
+        runs[rid] = {**info, **r}
+        seen[info["cond"]] += 1
+        for t in r["opened"]:
+            opened[t][info["cond"]] += 1
+        for k, v in r["context"].items():
+            contexts[info["cond"]].setdefault(k, set()).update(v)
+    diffs = {}
+    for k in sorted({k for c in contexts.values() for k in c}):
+        items = {x for c in order for x in contexts[c].get(k, ())}
+        uneven = {x: [c for c in order if x in contexts[c].get(k, ())] for x in items}
+        uneven = {x: cs for x, cs in uneven.items() if len(cs) != len(order)}
+        if uneven:
+            diffs[k] = uneven
+    largest = order[-1]
+    auto = auto_loaded(snaps / largest, cfg["text_files"])
+    never = [t for t in cfg["text_files"] if t in present[largest] and t not in auto and opened[t][largest] == 0]
+    report = {"runs": runs, "opened": opened, "loads_on_its_own": sorted(auto), "never_opened": never,
+              "context_differences": diffs}
+    (cfg["_dir"] / "audit.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    lines = ["# Leak audit", "", "| Text file | " + " | ".join(order) + " |", "|---|" + "---|" * len(order)]
+    for t in cfg["text_files"]:
+        cells = [f"{opened[t][c]}/{seen[c]}" if t in present[c] else "absent" for c in order]
+        lines.append(f"| `{t}`{' (loads on its own)' if t in auto else ''} | " + " | ".join(cells) + " |")
+    lines += ["", "Opened = read, edited, named in a shell command, or invoked as a skill. Files that load on their own",
+              "(root, folder and path-scoped rules, and what they import) reach the agent without a read, so their",
+              "count says nothing and they're never listed as unopened: only the ablation measures them.", "",
+              "## Reads outside the copy", ""]
+    lines += [f"- run {rid} ({r['cond']}): " + ", ".join(f"`{p}`" for p in r["outside"])
+              for rid, r in runs.items() if r["outside"]] or ["None."]
+    lines += ["", "## Context that differs between conditions", ""]
+    lines += [f"- {k}: " + "; ".join(f"`{x}` only in {', '.join(cs) or 'none'}" for x, cs in v.items())
+              for k, v in diffs.items()] or ["None: every condition started with the same tools, skills and commands."]
+    (cfg["_dir"] / "audit.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    leaks = sum(1 for r in runs.values() if r["outside"])
+    print(f"audit: {len(runs)} transcripts; {len(never)} text files never opened in {largest}; "
+          f"{leaks} runs read outside their copy; context differs in: {', '.join(diffs) or 'nothing'}")
+
+
+# ---- grade ------------------------------------------------------------------------------------------------------
+
+
+def blind_diff(diff: str, text_files, scrub) -> str:
+    """Drop hunk headers' hashes and changes to the text under test (they would show which condition ran)."""
+    out, keep = [], True
+    for line in diff.splitlines():
+        if line.startswith("diff --git "):
+            m = re.match(r"diff --git a/(.*?) b/(.*)$", line)
+            keep = not (m and (under(m.group(1), text_files) or under(m.group(2), text_files)))
+        if keep and not line.startswith("index "):
+            out.append(line)
+    text = "\n".join(out)
+    for s in scrub:
+        if s:
+            text = text.replace(s, "<copy>")
+    return text
+
+
+def parse_judge(stdout: str, rubric: list):
+    text = stdout
+    try:
+        obj = json.loads(stdout)
+        if isinstance(obj, dict) and "result" in obj:
+            text = str(obj["result"])
+    except ValueError:
+        pass
+    for candidate in reversed(re.findall(r"\{[^{}]*\}", text, re.S)):
+        try:
+            data = json.loads(candidate)
+        except ValueError:
+            continue
+        if not any(r["id"] in data for r in rubric):
+            continue
+        scores = {}
+        for r in rubric:
+            try:
+                v = float(data.get(r["id"], 0))
+            except (TypeError, ValueError):
+                v = 0.0
+            scores[r["id"]] = max(0.0, min(float(r.get("points", 1)), v))
+        return {"scores": scores, "notes": str(data.get("notes", ""))[:300]}
+    return None
+
+
+def bundle_for(cfg: dict, rid: str) -> str:
+    out = cfg["_dir"] / "runs" / rid
+    copy = json.loads((out / "metrics.json").read_text(encoding="utf-8")).get("copy", "")
+    scrub = [rid, copy, copy.replace("\\", "/")]
+    parts = [blind_diff((out / "diff.patch").read_text(encoding="utf-8", errors="replace"), cfg["text_files"], scrub)]
+    art = out / "artifacts"
+    for f in sorted(p for p in art.rglob("*") if p.is_file()) if art.exists() else []:
+        body = f.read_bytes()[:20000].decode("utf-8", errors="replace")
+        parts.append(f"\n--- built file {f.relative_to(art).as_posix()} ---\n" + blind_diff(body, [], scrub))
+    return "\n".join(parts)
+
+
+def judge(cfg: dict, task: dict, bundle: str) -> dict:
+    rubric = task.get("rubric", [])
+    if not rubric:
+        return {"scores": {}, "notes": "no rubric"}
+    example = json.dumps({**{r["id"]: r.get("points", 1) for r in rubric}, "notes": "one line on the weakest part"})
+    prompt = JUDGE_PROMPT.format(task=at(cfg, task["prompt"]).read_text(encoding="utf-8").strip(), bundle=bundle,
+                                 rubric="\n".join(f"- {r['id']} (0 to {r.get('points', 1)} points): {r['text']}"
+                                                  for r in rubric), example=example)
+    cmd, stdin = command(cfg["judge"], prompt)
+    raw = b""
+    with tempfile.TemporaryDirectory(prefix="ca-", ignore_cleanup_errors=True) as empty:  # nothing to read but the prompt
+        for _ in range(2):
+            _, raw = run_proc(cmd, empty, cfg["judge"].get("timeout", 600), stdin, PIPE, env=agent_env())
+            parsed = parse_judge(raw.decode("utf-8", errors="replace"), rubric)
+            if parsed:
+                return parsed
+    return {"error": "the judge gave no usable JSON", "raw": tail(raw, 1000)}
+
+
+def grade(cfg: dict, jobs: int) -> None:
+    check_lock(cfg)
+    key = json.loads((cfg["_dir"] / "key.json").read_text(encoding="utf-8"))
+    bkey_path = cfg["_dir"] / "blind-key.json"
+    bkey = json.loads(bkey_path.read_text(encoding="utf-8")) if bkey_path.exists() else {}
+    known = set(bkey.values())
+    new = [rid for rid in key if rid not in known and (cfg["_dir"] / "runs" / rid / "diff.patch").exists()]
+    random.shuffle(new)
+    for rid in new:
+        bkey[f"b{len(bkey) + 1:03d}"] = rid
+    bkey_path.write_text(json.dumps(bkey, indent=2), encoding="utf-8")
+    (cfg["_dir"] / "blind").mkdir(exist_ok=True)
+    (cfg["_dir"] / "grades").mkdir(exist_ok=True)
+    todo = []
+    for bid, rid in bkey.items():
+        gpath = cfg["_dir"] / "grades" / f"{bid}.json"
+        if gpath.exists() and "error" not in json.loads(gpath.read_text(encoding="utf-8")):
+            continue
+        bundle = bundle_for(cfg, rid)
+        (cfg["_dir"] / "blind" / f"{bid}.md").write_text(bundle, encoding="utf-8")
+        todo.append((bid, next(t for t in cfg["tasks"] if t["id"] == key[rid]["task"]), bundle))
+
+    def one(item):
+        bid, task, bundle = item
+        g = judge(cfg, task, bundle)
+        (cfg["_dir"] / "grades" / f"{bid}.json").write_text(json.dumps(g, indent=2), encoding="utf-8")
+        return g
+
+    with cf.ThreadPoolExecutor(max(1, jobs)) as pool:
+        results = list(pool.map(one, todo))
+    bad = sum(1 for g in results if "error" in g)
+    print(f"grade: {len(todo)} bundles judged, {bad} without a usable score")
+
+
+# ---- score ------------------------------------------------------------------------------------------------------
+
+
+def decide(totals: dict, order: list, margin: float) -> str:
+    """Keep the smallest set unless a larger one beats the best so far by at least the margin."""
+    best = order[0]
+    for name in order[1:]:
+        if totals[name] >= totals[best] + margin:
+            best = name
+    return best
+
+
+def score(cfg: dict) -> None:
+    lock = check_lock(cfg)
+    key = json.loads((cfg["_dir"] / "key.json").read_text(encoding="utf-8"))
+    bkey_path = cfg["_dir"] / "blind-key.json"
+    bkey = json.loads(bkey_path.read_text(encoding="utf-8")) if bkey_path.exists() else {}
+    grades = {}
+    for bid, rid in bkey.items():
+        gpath = cfg["_dir"] / "grades" / f"{bid}.json"
+        if gpath.exists():
+            grades[rid] = json.loads(gpath.read_text(encoding="utf-8"))
+    order = [c["name"] for c in cfg["conditions"]]
+    tasks = {t["id"]: t for t in cfg["tasks"]}
+    per, items, costs, notes = {}, {}, {c: [] for c in order}, []
+    for rid, info in key.items():
+        mpath = cfg["_dir"] / "runs" / rid / "metrics.json"
+        m = json.loads(mpath.read_text(encoding="utf-8")) if mpath.exists() else {"error": "not run"}
+        if m.get("error") or m.get("excluded"):
+            notes.append(f"run {rid} ({info['cond']}, {info['task']}) left out: {m.get('error') or m.get('excluded')}")
+            continue
+        if m.get("agent_error") or m.get("agent_stop") not in (None, "success"):  # a capped run may not set is_error
+            notes.append(f"run {rid} ({info['cond']}, {info['task']}) stopped early ({m.get('agent_stop') or 'error'}): "
+                         "scored as it stands. Caps that bind are part of the setup, not the text: say so in the report")
+        g = grades.get(rid, {})
+        if tasks[info["task"]].get("rubric") and "scores" not in g:
+            notes.append(f"run {rid} ({info['cond']}, {info['task']}): no judge score, so its rubric counts 0")
+        total = 0.0
+        scored = [(f"probe {p['name']}", p["points"], p["points"] if p["passed"] else 0) for p in m.get("probes", [])]
+        scored += [(f"rubric {r['id']}", r.get("points", 1), (g.get("scores") or {}).get(r["id"], 0))
+                   for r in tasks[info["task"]].get("rubric", [])]
+        for name, full, got in scored:
+            total += got
+            items.setdefault((info["task"], name, full), {}).setdefault(info["cond"], []).append(got)
+        per.setdefault((info["cond"], info["task"]), []).append(total)
+        costs[info["cond"]].append(m)
+    gaps = [f"{c}/{t}" for c in order for t in tasks if not per.get((c, t))]
+    if gaps:
+        raise Fail("no scored runs for " + ", ".join(gaps) + ": finish run and grade first")
+    notes += [f"{c}/{t} has {len(per[(c, t)])} of {cfg['replicates']} runs" for c in order for t in tasks
+              if len(per[(c, t)]) < cfg["replicates"]]
+    margin = cfg["rule"]["margin"]
+    totals = {c: sum(statistics.median(per[(c, t)]) for t in tasks) for c in order}
+    keep = decide(totals, order, margin)
+    noisy = [f"{c}/{t} (range {max(v) - min(v):g})" for (c, t), v in per.items() if max(v) - min(v) > margin]
+    audit_path = cfg["_dir"] / "audit.json"
+    report = json.loads(audit_path.read_text(encoding="utf-8")) if audit_path.exists() else None
+    keep_spec = next(c for c in cfg["conditions"] if c["name"] == keep)
+    unread = [t for t in cfg.get("covered", []) if report and t in report["never_opened"]]
+    verdict = {"keep": keep, "totals": totals, "margin": margin,
+               "drop": sorted(set(keep_spec.get("drop", [])) | set(unread)), "replace": keep_spec.get("replace", {}),
+               "never_opened_covered": unread}
+    (cfg["_dir"] / "verdict.json").write_text(json.dumps(verdict, indent=2), encoding="utf-8")
+
+    med = lambda xs: statistics.median(xs) if xs else 0  # noqa: E731
+    lines = ["# Scorecard", "",
+             f"Rule (locked at prepare): keep the smallest set unless a larger one beats it by {margin:g} points or more "
+             "on the sum of per-task medians.", "",
+             "| Condition | Text under test | " + " | ".join(f"{t} median (range)" for t in tasks)
+             + " | Total | Median tokens | Median min | Median cost |",
+             "|---|---|" + "---|" * len(tasks) + "---|---|---|---|"]
+    for c in order:
+        cells = [f"{med(per[(c, t)]):g} ({min(per[(c, t)]):g}-{max(per[(c, t)]):g})" for t in tasks]
+        lines.append(f"| {c} | {lock['text_bytes'][c] / 1024:.1f} KB | " + " | ".join(cells)
+                     + f" | **{totals[c]:g}** | {med([m.get('tokens') or 0 for m in costs[c]]):,.0f}"
+                     f" | {med([(m.get('wall_s') or 0) / 60 for m in costs[c]]):.1f}"
+                     f" | ${med([m.get('cost_usd') or 0 for m in costs[c]]):.2f} |")
+    changes = verdict["drop"] + [f"{p} (replaced)" for p in verdict["replace"]]
+    lines += ["", f"**Verdict: keep {keep}.** Drop: {', '.join(changes) or 'nothing'}.",
+              "", "## Where text helped or hurt", "", "Medians per condition; the arrow compares with "
+              f"{order[0]}, the smallest set.", "",
+              "| Task | Item | " + " | ".join(order) + " |", "|---|---|" + "---|" * len(order)]
+    for (t, name, full), by in sorted(items.items()):
+        base = med(by.get(order[0], []))
+        cells = []
+        for c in order:
+            v = med(by.get(c, []))
+            cells.append(f"{v:g}/{full:g}" + (" ↑" if v > base else " ↓" if v < base else ""))
+        lines.append(f"| {t} | {name} | " + " | ".join(cells) + " |")
+    recurring = [(t, name, sum(1 for c in by for v in by[c] if v < full), sum(len(v) for v in by.values()))
+                 for (t, name, full), by in sorted(items.items())]
+    recurring = [r for r in recurring if r[2] >= 2]
+    lines += ["", "## Recurring failures (turn each into a check, not prose)", ""]
+    lines += [f"- {t} {name}: short of full points in {n} of {total} runs" for t, name, n, total in recurring] or ["None."]
+    lines += ["", "## Never opened", ""]
+    if report is None:
+        lines.append("No audit: run `ablate.py audit` for this section.")
+    else:
+        lines += [f"- `{t}`" + (" (the tasks cover it: dropped)" if t in unread else "")
+                  for t in report["never_opened"]] or ["Every text file was opened at least once."]
+        outside = [rid for rid, r in report["runs"].items() if r["outside"]]
+        lines += ["", f"Leak audit: {len(outside)} runs read outside their copy; context differs in: "
+                  f"{', '.join(report['context_differences']) or 'nothing'} (details in audit.md)."]
+    if noisy:
+        lines += ["", "Noisy (range wider than the margin): " + ", ".join(noisy) + ". The rule still decides."]
+    lines += ["", "## Notes", ""] + ([f"- {n}" for n in notes] or ["None."])
+    (cfg["_dir"] / "scorecard.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    shown = ", ".join(f"{c} {totals[c]:g}" for c in order)
+    print(f"verdict: keep {keep} ({shown}; margin {margin:g}); drop {len(verdict['drop'])}, "
+          f"replace {len(verdict['replace'])}; {len(recurring)} recurring failures; see scorecard.md")
+
+
+# ---- main -------------------------------------------------------------------------------------------------------
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("command", choices=["prepare", "run", "audit", "grade", "score"])
+    ap.add_argument("prereg")
+    ap.add_argument("--jobs", type=int, default=3, help="runs or judge calls at once (default 3)")
+    ap.add_argument("--pilot", action="store_true", help="run: only one run of the largest condition on the first task")
+    args = ap.parse_args(argv)
+    cfg = load(args.prereg)
+    try:
+        if args.command == "prepare":
+            prepare(cfg)
+        elif args.command == "run":
+            run(cfg, args.jobs, args.pilot)
+        elif args.command == "audit":
+            audit(cfg)
+        elif args.command == "grade":
+            grade(cfg, args.jobs)
+        else:
+            score(cfg)
+    except Fail as e:
+        print(f"{args.command}: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

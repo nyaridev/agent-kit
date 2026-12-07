@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+"""Self-check for inventory.py and ablate.py: unit checks, then the whole ablation pipeline on a throwaway repo with
+a fake agent and a fake judge. Prints each failure and one summary line.
+
+  python selftest.py
+"""
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import ablate  # noqa: E402
+import inventory  # noqa: E402
+
+failures, count = [], 0
+
+
+def check(name: str, ok: bool, detail: str = "") -> None:
+    global count
+    count += 1
+    if not ok:
+        failures.append(f"FAIL {name}" + (f": {detail}" if detail else ""))
+
+
+def units() -> None:
+    doc = ("---\nname: x\ndescription: |\n  Does x. Use when y.\n---\n\n# Rules\n\n- Use pnpm.\n  Not npm.\n- Keep files short.\n\n"
+           "| Rule | Why |\n|---|---|\n| no print | noise |\n\nA paragraph\nover two lines.\n\n```bash\nmake test\n```\n")
+    got = list(inventory.claims(doc, "skill"))
+    texts = [g[3] for g in got]
+    check("claims: description is its own always-loaded unit", got[0][1] == "always" and got[0][3] == "Does x. Use when y.",
+          str(got[0]))
+    check("claims: list items keep their continuation lines", "- Use pnpm.\n  Not npm." in texts, str(texts))
+    check("claims: table header and separator are skipped", texts.count("| no print | noise |") == 1 and
+          not any("Rule | Why" in t for t in texts), str(texts))
+    check("claims: paragraph and code block are one unit each", "A paragraph\nover two lines." in texts and
+          "```bash\nmake test\n```" in texts, str(texts))
+    check("claims: section is the heading", got[1][2] == "Rules", str(got[1]))
+    check("load: root AGENTS.md always, nested folder", inventory.load_class("AGENTS.md", "") == "always" and
+          inventory.load_class("pkg/CLAUDE.md", "") == "folder")
+    check("load: path-scoped rule", inventory.load_class(".claude/rules/api.md", '---\npaths:\n  - "src/**"\n---\n') == "path")
+    check("load: cursor alwaysApply", inventory.load_class(".cursor/rules/a.mdc", "---\nalwaysApply: true\n---\n") == "always")
+    check("load: ADR is a record", inventory.load_class("docs/adr/0001-x.md", "") == "record")
+    check("load: README is not agent text", inventory.load_class("README.md", "") is None)
+    check("imports: @path outside code", inventory.imports("@AGENTS.md\nmail a@b.com\n`@x.md`\n```\n@y.md\n```") ==
+          ["AGENTS.md"])
+    check("expand ids", inventory.expand("4,7,10-12") == [4, 7, 10, 11, 12])
+
+    check("decide: larger set needs the margin", ablate.decide({"C": 7, "B": 10, "A": 10.5}, ["C", "B", "A"], 2) == "B")
+    check("decide: a tie keeps the smaller set", ablate.decide({"C": 7, "A": 8}, ["C", "A"], 1) == "A" and
+          ablate.decide({"C": 7, "A": 7.9}, ["C", "A"], 1) == "C")
+    diff = ("diff --git a/AGENTS.md b/AGENTS.md\nindex 1..2 100644\n+rule\ndiff --git a/src/x.py b/src/x.py\n"
+            "index 3..4 100644\n+X = 1  # in /tmp/ca-123/w\n")
+    blind = ablate.blind_diff(diff, ["AGENTS.md"], ["/tmp/ca-123/w"])
+    check("blind: drops text under test, index lines and the copy path",
+          "AGENTS.md" not in blind and "index" not in blind and "<copy>" in blind and "+X = 1" in blind, blind)
+    rubric = [{"id": "r1", "points": 2}, {"id": "r2", "points": 1}]
+    wrapped = json.dumps({"result": 'Thinking... {"r1": 5, "r2": "x", "notes": "ok"}'})
+    check("judge: unwraps, clamps and zeroes bad values",
+          ablate.parse_judge(wrapped, rubric) == {"scores": {"r1": 2.0, "r2": 0.0}, "notes": "ok"})
+    check("judge: no JSON gives None", ablate.parse_judge("no idea", rubric) is None)
+    found = ablate.OUTSIDE.findall("curl https://example.com/tmp/x && cat /etc/hosts C:\\Users\\me\\x ~/notes")
+    check("outside: absolute paths yes, URLs no", found == ["/etc/hosts", "C:\\Users\\me\\x", "~/notes"], str(found))
+    check("locate: inside, outside and Git Bash paths",
+          ablate.locate("C:\\w\\copy\\AGENTS.md", "C:/w/copy") == "AGENTS.md" and
+          ablate.locate("/c/w/copy/a.md", "C:\\w\\copy") == "a.md" and ablate.locate("/etc/hosts", "/w/copy") is None
+          and ablate.locate("./.claude/x.md", "/w") == ".claude/x.md")
+
+
+FAKE_AGENT = r'''
+import json, os, pathlib, sys
+sys.stdin.read()
+cwd = os.getcwd()
+rules = pathlib.Path("AGENTS.md")
+print(json.dumps({"type": "system", "subtype": "init", "cwd": cwd, "tools": ["Read", "Write"],
+                  "skills": ["notes"] if rules.exists() else []}))
+if rules.exists():
+    use = {"type": "tool_use", "id": "1", "name": "Read", "input": {"file_path": os.path.join(cwd, "AGENTS.md")}}
+    print(json.dumps({"type": "assistant", "message": {"content": [use]}}))
+pathlib.Path("src").mkdir(exist_ok=True)
+doc = '"""Feature."""\n' if rules.exists() and "docstring" in rules.read_text() else ""
+pathlib.Path("src/feature.py").write_text(doc + "X = 1\n")
+use = {"type": "tool_use", "id": "2", "name": "Bash", "input": {"command": "cat /etc/hosts"}}
+print(json.dumps({"type": "assistant", "message": {"content": [use]}}))
+print(json.dumps({"type": "result", "num_turns": 2, "total_cost_usd": 0.01, "duration_ms": 5,
+                  "is_error": False, "subtype": "success" if rules.exists() else "error_max_turns",
+                  "usage": {"input_tokens": 100, "output_tokens": 20}}))
+'''
+FAKE_JUDGE = r'''
+import json, sys
+text = sys.stdin.read()
+attempt = text.split("<attempt>")[1]
+print(json.dumps({"result": json.dumps({"r1": 2 if '"""Feature."""' in attempt else 0, "notes": "ok"})}))
+'''
+PATCH = "diff --git a/src/feature.py b/src/feature.py\nnew file mode 100644\n--- /dev/null\n+++ b/src/feature.py\n" \
+        "@@ -0,0 +1 @@\n+X = 1\n"
+
+
+def write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
+def quiet(fn, *args):
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        fn(*args)
+    return out.getvalue()
+
+
+def pipeline(root: Path) -> None:
+    repo, run = root / "repo", root / "run"
+    write(repo / "AGENTS.md", "Add a module docstring to every new file.\n")
+    write(repo / ".claude" / "skills" / "notes" / "SKILL.md", "---\nname: notes\ndescription: Notes.\n---\n")
+    write(repo / "src" / "__init__.py", "")
+    write(repo / "README.md", "demo\n")
+    git = lambda *a: subprocess.run(["git", "-c", "commit.gpgsign=false", *a], cwd=repo, capture_output=True,  # noqa: E731
+                                    env={**ablate.os.environ, **ablate.FIXED_GIT}, check=True)
+    git("init", "-q")
+    git("add", "-A")
+    git("commit", "-q", "-m", "init")
+    py = sys.executable
+    write(run / "agent.py", FAKE_AGENT)
+    write(run / "judge.py", FAKE_JUDGE)
+    write(run / "tasks" / "t1.md", "Add src/feature.py with X = 1.\n")
+    write(run / "tasks" / "t1.patch", PATCH)
+    write(run / "probes" / "t1" / "probe_feature.py",
+          "import pathlib, sys\nsys.exit(0 if pathlib.Path('src/feature.py').exists() else 1)\n")
+    prereg = {
+        "repo": "../repo", "base": "HEAD", "text_files": ["AGENTS.md", ".claude/skills/notes"], "protected": [],
+        "covered": [], "conditions": [{"name": "C", "drop": ["AGENTS.md", ".claude/skills/notes"]}, {"name": "A"}],
+        "tasks": [{"id": "t1", "prompt": "tasks/t1.md", "reference": "tasks/t1.patch", "probes": "probes/t1",
+                   "probe_cmds": [{"name": "exists", "cmd": f'"{py}" probe_feature.py', "points": 1}],
+                   "rubric": [{"id": "r1", "text": "src/feature.py starts with a module docstring", "points": 2}]}],
+        "replicates": 2, "rule": {"metric": "median", "margin": 1},
+        "agent": {"cmd": [py, str(run / "agent.py")], "model": "fake-agent", "timeout": 120},
+        "judge": {"cmd": [py, str(run / "judge.py")], "model": "fake-judge", "timeout": 120},
+    }
+    write(run / "prereg.json", json.dumps(prereg, indent=2))
+    cfg = ablate.load(str(run / "prereg.json"))
+    try:
+        quiet(ablate.prepare, {**cfg, "protected_text": {".claude/skills/notes/SKILL.md": ["Notes."]}})
+        check("protected_text: refuses a file that doesn't load on its own", False)
+    except ablate.Fail as e:
+        check("protected_text: refuses a file that doesn't load on its own", "load on their own" in str(e), str(e))
+    out = quiet(ablate.prepare, cfg)
+    check("prepare: probes fail before and pass on the reference", "0/1 before the task, 1/1 with the reference" in out, out)
+    lock = json.loads((run / "lock.json").read_text())
+    check("prepare: condition C has no text, A has AGENTS.md", lock["text_bytes"]["C"] == 0 and
+          lock["text_bytes"]["A"] > 0, str(lock["text_bytes"]))
+    check("prepare: dropping a skill leaves no empty folder behind", not (run / "snapshots" / "C" / ".claude").exists())
+    guards = {"AGENTS.md": ["Add a module   docstring\nto every new file.", "Never push."], "gone.md": ["x"]}
+    lost = ablate.lost_lines(run / "snapshots" / "A", guards)
+    check("protected_text: a rewrapped line counts, a missing line or file doesn't",
+          lost == ["AGENTS.md: Never push.", "gone.md is missing"], str(lost))
+    bad = {**prereg, "protected_text": {"README.md": ["demo"]}}
+    check("protected_text: only files under test", any("text_files" in e for e in ablate.problems({**cfg, **bad})))
+    quiet(ablate.run, cfg, 2, False)
+    key = json.loads((run / "key.json").read_text())
+    metrics = [json.loads((run / "runs" / rid / "metrics.json").read_text()) for rid in key]
+    check("run: four runs, none failed", len(key) == 4 and not any(m.get("error") or m.get("excluded") for m in metrics),
+          json.dumps(metrics)[:600])
+    check("run: probes passed in every run", all(p["passed"] for m in metrics for p in m.get("probes", [])))
+    check("run: copies are removed", not any(Path(m["copy"]).exists() for m in metrics))
+    quiet(ablate.audit, cfg)
+    report = json.loads((run / "audit.json").read_text())
+    check("audit: AGENTS.md opened in both A runs", report["opened"]["AGENTS.md"] == {"C": 0, "A": 2}, str(report["opened"]))
+    check("audit: the read outside the copy is flagged",
+          all("/etc/hosts" in r["outside"] for r in report["runs"].values()), str(report["runs"])[:400])
+    check("audit: the skill list differs between conditions", "skills" in report["context_differences"])
+    quiet(ablate.grade, cfg, 2)
+    blind = "".join(p.read_text() for p in (run / "blind").glob("*.md"))
+    check("grade: bundles name no run id or condition", not any(rid in blind for rid in key), blind[:300])
+    out = quiet(ablate.score, cfg)
+    verdict = json.loads((run / "verdict.json").read_text())
+    check("score: A beats C by the margin and is kept", verdict["keep"] == "A" and verdict["totals"] == {"C": 1, "A": 3},
+          out + json.dumps(verdict))
+    card = (run / "scorecard.md").read_text(encoding="utf-8")
+    check("score: a run that hit a cap is flagged", card.count("stopped early (error_max_turns)") == 2, card[-600:])
+    check("audit: a root file is never listed as unopened", report["loads_on_its_own"] == ["AGENTS.md"] and
+          ".claude/skills/notes" in report["never_opened"], str(report["never_opened"]))
+    try:
+        ablate.prepare(cfg)
+        check("prepare: refuses a run folder that already has runs", False)
+    except ablate.Fail:
+        check("prepare: refuses a run folder that already has runs", True)
+    write(run / "tasks" / "t1.md", "Changed after the runs.\n")
+    try:
+        ablate.check_lock(cfg)
+        check("lock: a changed prompt is refused", False)
+    except ablate.Fail:
+        check("lock: a changed prompt is refused", True)
+
+
+def main() -> int:
+    units()
+    with tempfile.TemporaryDirectory(prefix="ca-selftest-", ignore_cleanup_errors=True) as tmp:
+        try:
+            pipeline(Path(tmp))
+        except Exception as e:  # report it like any other failure
+            failures.append(f"FAIL pipeline crashed: {type(e).__name__}: {e}")
+        finally:
+            ablate.rmtree(Path(tmp))
+    for f in failures:
+        print(f)
+    print(f"selftest: {count - len(failures)}/{count} checks passed")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

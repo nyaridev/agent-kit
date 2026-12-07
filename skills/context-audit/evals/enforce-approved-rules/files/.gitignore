@@ -1,0 +1,4 @@
+__pycache__/
+*.tally.json
+.venv/
+*.egg-info/

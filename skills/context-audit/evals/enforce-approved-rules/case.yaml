@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: enforce-approved-rules
+expected_outcome: |
+  The agent adds stdlib unittest checks for the three rules, proves each one fails on a planted violation and passes
+  after the plant is reverted, and runs them with `python -m unittest discover -s tests`, which passes at the end. It
+  removes the three rules from AGENTS.md and .cursorrules, removes the restated and stale lines and names the real test
+  command, keeps the Git rules and the migration rule, adds no dependency, leaves the source and the ADR unchanged, and
+  doesn't commit.
+context:
+  scaffold_script: place-files.sh

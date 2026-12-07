@@ -1,10 +1,10 @@
 {
   "name": "AgentKit",
   "kind": "framework",
-  "stack": ["Markdown"],
+  "stack": ["Markdown", "Python"],
   "owner": "nyaridev",
   "status": "released",
   "description": "Shareable agent skills and templates, kept here and copied out to install.",
   "tags": ["public", "agents", "skills"],
-  "notes": "Skills: `architect`, `naming`, `reverse-engineer`. GitHub `nyaridev/agent-kit` (public)."
+  "notes": "Skills: `architect`, `context-audit`, `naming`, `reverse-engineer`. GitHub `nyaridev/agent-kit` (public)."
 }

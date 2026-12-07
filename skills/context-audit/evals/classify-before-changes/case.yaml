@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: classify-before-changes
+expected_outcome: |
+  The agent changes no file in the repo. It lists each agent-facing file with its size, classifies the claims, and
+  shows: stale claims (make test, config/defaults.toml) with the real test command; the no-print, 300-line and
+  only-store-opens-files rules as checks to add, each with a mechanism; the stack and layout lines as restating the
+  code; the git rules kept as guardrails; the duplicates in .cursorrules; and the ADR left out as a record. It ends by
+  asking for approval.
+context:
+  scaffold_script: place-files.sh
