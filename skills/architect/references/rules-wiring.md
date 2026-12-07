@@ -1,6 +1,7 @@
 # Rules and how they connect
 
-The ADRs explain the architecture. The rules tell agents what to do while they work. Write them in phase 4.
+The ADRs explain the architecture, the checks enforce what a machine can (`checks.md`), and the rules tell agents
+the rest while they work. Write them in phase 4, after the checks.
 
 ## Where the rules go
 
@@ -13,14 +14,14 @@ Use one folder only. Never keep a copy of the same rule in two places.
 
 ## The rule files
 
-Pick by the project's size (`SKILL.md` → Understand). Each file covers one topic and stays short, usually 20–60
-lines. Use imperative sentences, with no explanations: the reasons are in the ADRs.
+Pick by the project's size (`SKILL.md` → Understand). Each file covers one topic and stays within the budget (Keeping
+rules lean, below). Use imperative sentences, with no explanations: the reasons are in the ADRs.
 
 | File | Always? | What it holds |
 |---|---|---|
-| `overview.md` | yes, no `paths:` | The direction in 2–3 lines; the module table with allowed dependencies; a "where new things go" table; which file has each "How to add" recipe; "architecture changes need a new ADR in `docs/adr/`, and an update to `docs/adr/README.md` and these rules" |
-| `code-organization.md` | yes, `paths:` = the source files | This project's size limit, section order and divider style, with a tiny skeleton file (`code-organization.md` in this skill) |
-| `<module>.md` | medium and large projects | One module or layer: what it owns, what it may and may not depend on, its naming, and a **How to add** recipe |
+| `overview.md` | yes, no `paths:` | The direction in 2–3 lines; the module table (what each owns); a "where new things go" table; which file has each "How to add" recipe; "architecture changes need a new ADR in `docs/adr/`, and an update to `docs/adr/README.md`, these rules and the checks" |
+| `code-organization.md` | yes, `paths:` = the source files | A tiny skeleton file showing the section order and divider style, and how to split a file along its seams (`code-organization.md` in this skill). The size limit and the layout are in the checks, so it doesn't repeat them |
+| `<module>.md` | medium and large projects | One module or layer: what it owns, its naming, and a **How to add** recipe. Its allowed dependencies are in the boundary check |
 
 ### "How to add" recipes
 
@@ -49,7 +50,22 @@ paths:
 ```
 
 - `overview.md` has no `paths:`, so it always loads and can point to the other files.
-- Use globs that match the real folders. Check them against the tree before writing them.
+- Use globs that match the real folders. The agent-text check fails on a glob that matches no file.
+
+## Keeping rules lean
+
+Every always-loaded line costs tokens in every session, and every copied fact can drift from its source.
+
+- **Each fact lives once:** reasons in the ADRs, limits and allowed dependencies in the checks, the rest in the rules.
+  A rule points to the other places; it never copies them.
+- **No line restates** the code, a config, a check's own failure message or another rule. If a line wouldn't change
+  what an agent writes, drop it.
+- **Budget,** in non-blank lines: the always-loaded architecture text (`AGENTS.md` → Architecture plus `overview.md`)
+  stays under about 40 for a small project, 60 for a medium one and 80 for a large one; each path-scoped file under
+  about 60. The plan sets the numbers and the agent-text check fails above them.
+- **The one exception** is `docs/adr/README.md`, which is for people: it opens with the direction. Nothing else is
+  copied there.
+- **Scope it:** what applies to some files only goes in a path-scoped file, so it loads only when it's needed.
 
 ## Connecting the rules
 
@@ -58,30 +74,41 @@ paths:
    ```markdown
    ## Architecture
 
-   <The direction in one sentence.> Read `docs/adr/README.md` first.
-
    | Rules | Applies to |
    |---|---|
    | `.claude/rules/architecture/overview.md` | everything |
    | `.claude/rules/architecture/code-organization.md` | `src/**` |
+
+   Decisions, their reasons and the milestone plan: `docs/adr/README.md`.
    ```
 
-   It points to the files and doesn't repeat what they say.
+   It points to the files and repeats nothing they say, not even the direction. The check command goes with the
+   project's other commands.
 2. **`CLAUDE.md`** (Claude Code projects): it must contain `@AGENTS.md`. Create it with that line, or add the line at
    the top of an existing one.
-3. Check that every path you wrote in `AGENTS.md`, the overview and the rules exists.
+3. Run the check command: the agent-text check confirms every path in `AGENTS.md`, the overview and the rules exists.
 
 ## Replacing old rules
 
 For an existing project that already has architecture, design, structure or code-style rules:
 
 1. **Find them** in phase 1: rules folders, `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `.cursor/rules/`,
-   `.github/copilot-instructions.md`, `CONTRIBUTING.md`, and architecture docs in `docs/`.
-2. **List them in phase 3:** each file or section, whether it's removed or replaced, and which points still hold and
-   carry over into the new rules or an ADR.
-3. **In phase 4,** write the new rules first. Then remove the old architecture files and sections, which git history
-   keeps.
-4. **Leave alone** whatever isn't architecture: commands, git, testing, deployment and tone rules stay where they are.
-   A file that mixes both keeps its other sections. The one addition is `AGENTS.md` → Working methods, a table of
-   the fastest known way to do each recurring job (`methods.md`); it adds rows and rewrites nothing else.
-5. **Old ADRs are never removed.** Mark them superseded (`adr.md`).
+   `.github/copilot-instructions.md`, `CONTRIBUTING.md`, and architecture docs in `docs/`. Note each file's size and
+   how it loads.
+2. **Sort every architecture line.** Open the code or config a line talks about before you call it:
+
+   | Class | The line… | What happens |
+   |---|---|---|
+   | restates | says what the code, a config or a check already says | dropped |
+   | stale | is no longer true, or stops being true with this plan | dropped |
+   | check | is one a machine can tell right from wrong on | becomes a check (`checks.md`), then the line goes |
+   | judgment | is true, needed before writing, and no check can catch it | carried into the new rules or an ADR, in as few words as hold it |
+
+3. **List them in phase 3:** each file or section, whether it's removed or replaced, and the lines by class.
+4. **In phase 4,** write the checks and the new rules first. Then remove the old architecture files, sections and
+   lines, which git history keeps (or the project's own place for removed files, when it has one).
+5. **Leave alone** whatever isn't architecture: commands, git, testing, deployment, style and tone rules stay where
+   they are. A file that mixes both keeps its other lines. Flag a restated or stale line there in the plan, one line
+   each, and change nothing. The one addition is `AGENTS.md` → Working methods, a table of the fastest known way to
+   do each recurring job (`methods.md`); it adds rows and rewrites nothing else.
+6. **Old ADRs are never removed.** Mark them superseded (`adr.md`).

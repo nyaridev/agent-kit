@@ -76,7 +76,8 @@ Time the old way and the new way on the same 3 items, keep the faster one, and r
 
 This skill leaves the project's command and testing rules as they are, so it only adds to them. The second time a
 job is done, and whenever a faster way is measured or the user corrects one, add or replace a row in `AGENTS.md` →
-`## Working methods` (create the section when the project has no such table):
+`## Working methods` (create the section when the project has no such table). It loads in every session, so keep it
+to about 10 rows: replace the row for the same job, and drop a row whose job no longer comes up.
 
 ```markdown
 ## Working methods

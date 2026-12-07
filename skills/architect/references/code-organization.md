@@ -1,7 +1,8 @@
 # Code organization
 
 These rules apply to every source file. In phase 2, pick the project's concrete version: the section order for its
-language and one divider style. In phase 4, write that version into the project's `code-organization.md` rule.
+language and one divider style. In phase 4, the size limit, the divider order, empty sections and the header comment
+become checks (`checks.md`), and the skeleton and how to split go into the project's `code-organization.md` rule.
 
 ## File size
 
@@ -13,7 +14,7 @@ language and one divider style. In phase 4, write that version into the project'
 
 - Split along responsibilities (one system, feature or layer per file), never into arbitrary halves or a `utils2`.
   Update every import and caller in the same step.
-- Generated code and pure data tables are exempt. The rule file names them.
+- Generated code and pure data tables are exempt. The size check's exempt list names them.
 - Before adding to a file that's already over 1000 lines, split it first or put the new code in its own file.
 
 ## One job per file

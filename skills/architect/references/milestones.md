@@ -29,8 +29,8 @@ Checked by: the inventory tests while working; the whole suite once at the end.
 
 | Project | M0 is |
 |---|---|
-| New | **Scaffold:** the folder tree; an entry point that runs; each module as a header comment plus only the sections it already has code for; the ADRs, overview and rules from phase 4; the checks, if chosen. |
-| Existing | **Baseline:** confirm it builds or runs and its tests pass, before anything moves; add the files over 1000 lines to the tracker; set up the checks, if chosen. No behavior changes. |
+| New | **Scaffold:** the folder tree; an entry point that runs; each module as a header comment plus only the sections it already has code for; the checks, ADRs, overview and rules from phase 4, with the check command passing. |
+| Existing | **Baseline:** confirm it builds or runs and its tests pass, before anything moves; add the check command, with what already breaks it on its allowlist (`checks.md` → Existing projects); add the files over 1000 lines to the tracker. No behavior changes. |
 
 ## M1 and later
 
@@ -52,24 +52,11 @@ Checked by: the inventory tests while working; the whole suite once at the end.
 5. **Done checks**, at the end of every milestone:
    - it builds or runs;
    - the tests pass, or the manual check the user agreed to;
-   - the automated checks pass, if they were chosen;
-   - no file is over 1200 lines;
+   - the check command passes, and its allowlist is no longer than before (without a size check: no file is over
+     1200 lines);
    - `docs/adr/README.md` is updated: the milestone is marked done and the next one's steps are listed.
-6. **Report:** what changed, what was skipped and why, what was slow and what replaced it, and a suggested commit
-   message. The milestone is a safe point to roll back to. Commit only if the user asked you to.
+6. **Report:** what changed, what was skipped and why, what was slow and what replaced it, any mistake that came up
+   twice and the check that now catches it (`checks.md`), and a suggested commit message. The milestone is a safe
+   point to roll back to. Commit only if the user asked you to.
 7. **Ask** about the next milestone by showing its numbered steps in the same message, not by asking whether to list
    them.
-
-## Automated checks
-
-Ask in phase 3, with your pick first:
-
-| Option | What | Fits |
-|---|---|---|
-| None | The rules only | small projects, short-lived tools |
-| Size check | A tiny script in the project's own language or shell: fails on files over 1200 lines, warns over 1000 | most projects |
-| Size and boundaries | The size check, plus failing on imports the module table forbids (the stack's linter when it has an import-boundary rule, otherwise a small script) | large projects, several contributors |
-| Hooked in | Either check, also run in CI or a pre-commit hook | projects that already have CI or hooks |
-
-The check lives in the project (`scripts/check-architecture.*` or the stack's usual place), is listed in `AGENTS.md`
-under the project's commands, and runs in every milestone's done checks.

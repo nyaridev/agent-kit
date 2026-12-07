@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `architect`: checks are part of every architecture (`references/checks.md`). Each rule a machine can check (file
+  size, module boundaries, file layout, rule paths and the always-loaded budget) becomes a check behind one command,
+  proved to fail on a planted mistake, and the rules keep only what no check catches. Existing projects get an
+  allowlist that only shrinks. Old architecture lines are sorted as restated, stale, check or judgment before they're
+  replaced. The rules stay lean: each fact lives once, `AGENTS.md` → Architecture only points, the ADR overview no
+  longer copies the module table, and Working methods stays around 10 rows. Phase 3 asks only where the checks run.
 - `context-audit`: first version. Inventories a repo's agent-facing text with byte sizes and load classes, classifies
   every claim (restates, stale, enforce, guardrail, judgment, out), turns enforceable rules into checks proved to fail
   on a planted violation before their prose goes, then pre-registers and runs a blinded ablation (minimal, domain and
