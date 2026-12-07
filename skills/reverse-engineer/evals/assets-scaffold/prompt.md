@@ -1,6 +1,6 @@
 ---
 tags: [skill-creator]
-max_turns: 50
+max_turns: 80
 timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
 ---
@@ -27,6 +27,7 @@ M0 Scaffold:
   4. docs: README, adr/README with the tracker, 0001 scope and layout, first journal entry, sources.md
   5. copy the game into _sdk/target/1.0.3/
   6. setup.bat, so the project can be rebuilt on another machine
+  7. check.bat, the project checks in one command
 M1 Recon: engine, archive formats, existing extractors; ends with the route and language question.
 ---
 

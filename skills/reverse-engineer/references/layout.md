@@ -1,7 +1,8 @@
 # Project layout
 
 Every reverse-engineering project gets the same shape, whatever part the user wants first. Folders for later parts
-are listed in `AGENTS.md` and ADR-0001 as "later" and created by the milestone that first needs them.
+are listed in ADR-0001 only and created by the milestone that first needs them, which also gives them their row in
+`AGENTS.md`, so every path the rules name exists.
 
 ```
 <project>/                     one git repo
@@ -11,6 +12,7 @@ are listed in `AGENTS.md` and ADR-0001 as "later" and created by the milestone t
 │  ├─ settings.json            keeps agents from editing the original copy
 │  └─ rules/                   agent rules (below)
 ├─ setup.bat                   rebuilds every git-ignored folder on a new machine (below)
+├─ check.bat                   every project check in one run (checks.md)
 ├─ run_<thing>.bat …           launchers for everything that runs (below)
 ├─ docs/
 │  ├─ README.md                index of the docs
@@ -20,7 +22,7 @@ are listed in `AGENTS.md` and ADR-0001 as "later" and created by the milestone t
 │  └─ sources.md               every repo, site, tool and data source used, and how to get it again
 ├─ tools/
 │  ├─ <tool>/                  our own tools, one folder each (an extractor, a packet logger, a converter)
-│  └─ scripts/                 one-file scripts (crawlers, parsers, quick checks)
+│  └─ scripts/                 one-file scripts (crawlers, parsers) and check.py, the project checks
 ├─ game/  or  app/             our reimplementation, shaped by the route (below), with its data files in <part>/data/
 ├─ _sdk/                       git-ignored: the target and third-party programs
 │  ├─ target/<version>/        the original, copied, never changed
@@ -29,6 +31,7 @@ are listed in `AGENTS.md` and ADR-0001 as "later" and created by the milestone t
 ├─ _data/                      git-ignored: raw material gathered from the target and the web
 │  ├─ extracted/<version>/     assets, tables and code dumps pulled from the target's files
 │  ├─ crawled/<site>/          saved pages from wikis and fan sites, and what was parsed from them
+│  ├─ backup/                  the user's saves and settings, copied before the target first runs
 │  └─ captures/                traces and logs recorded locally (debugger, graphics or packet traces)
 └─ _external/<owner>/<repo>/   git-ignored: other people's repos we read (open-source servers, extractors)
 ```
@@ -46,8 +49,8 @@ Use `game/` for a game and `app/` for an app. Its subfolders follow the route (`
 | Assets or one system only | no code folder yet; the work lives in `tools/` and `docs/findings/` until a rewrite starts |
 
 Each subfolder is a project of its own (its own build file), so a rewrite in another language sits beside the
-emulator without touching it. Each keeps its data files in its own `data/`; once two parts read the same data, it
-moves to `shared/data/`.
+emulator without touching it. Each is designed before its first code (`architecture.md`). Each keeps its data files
+in its own `data/`; once two parts read the same data, it moves to `shared/data/`.
 
 ## Data: raw in, ours out
 
@@ -104,7 +107,8 @@ Windows' `cmd` misreads batch files with LF line endings: lines run together and
 # <Project name>
 
 Reverse engineering <target> (<platform>): <the goal in one sentence>. Decisions in `docs/adr/` (start with
-`docs/adr/README.md`), facts in `docs/findings/`, what was tried in `docs/journal/`.
+`docs/adr/README.md`), facts in `docs/findings/`, what was tried in `docs/journal/`. Run `check.bat` before you
+finish any work.
 
 | | |
 |---|---|
@@ -116,19 +120,18 @@ Reverse engineering <target> (<platform>): <the goal in one sentence>. Decisions
 
 ## Folders
 
-| Folder | What | Rules |
-|---|---|---|
-| `docs/` | ADRs, findings, journal, sources | `.claude/rules/research.md` |
-| `tools/` | our own tools | `.claude/rules/code.md` |
-| `game/server-emu/` | later: local server for the original client | |
-| `_sdk/`, `_data/`, `_external/` | git-ignored: the target, gathered data, other people's repos | `.claude/rules/boundaries.md` |
+| Folder | What |
+|---|---|
+| `docs/` | ADRs, findings, journal, sources |
+| `tools/scripts/` | one-file scripts, and `check.py` behind `check.bat` |
+| `_sdk/`, `_data/`, `_external/` | git-ignored: the target, gathered data, other people's repos |
 
 ## Run
 
 | Launcher | What it does |
 |---|---|
 | `setup.bat` | after a fresh clone: fetches the repos and tools, rebuilds the data (needs your copy of the target) |
-| `run_server_emu.bat` | (example) starts the local server and the original client |
+| `check.bat` | every project check in one run: each failure with its fix, then one summary line |
 
 ## Rules
 
@@ -137,10 +140,12 @@ Reverse engineering <target> (<platform>): <the goal in one sentence>. Decisions
 | `.claude/rules/boundaries.md` | everything |
 | `.claude/rules/research.md` | everything |
 | `.claude/rules/methods.md` | everything |
-| `.claude/rules/code.md` | `tools/**`, `game/**` |
+| `.claude/rules/code-organization.md` | the code folders |
 ```
 
 Keep the target table current: it's the first thing every session reads. `CLAUDE.md` holds one line, `@AGENTS.md`.
+Each folder, launcher and rule gets its row in the milestone that creates it; `check.bat` fails on a row whose path
+doesn't exist.
 
 ## .claude/
 
@@ -149,12 +154,14 @@ Keep the target table current: it's the first thing every session reads. `CLAUDE
 | File | Loads | Holds |
 |---|---|---|
 | `boundaries.md` | always (no `paths:`) | The rule text from `boundaries.md` in this skill |
-| `research.md` | always (no `paths:`) | Read `docs/findings/` and the latest journal entries before researching anything; how to write a finding, a journal entry and a source (`records.md`); never record a guess as a fact |
+| `research.md` | always (no `paths:`) | The template in `records.md` → The project's research rule: read the findings and the latest journal entries first, how to write each record, never a guess as a fact |
 | `methods.md` | always (no `paths:`) | The rule text from `methods.md` in this skill: how to cost a repeated job, and the table of the fastest known way to do each recurring job here |
-| `code.md` | `paths:` = the code folders | Size limits (aim for 1000 lines or fewer per file, split along a clear seam above 1000, always split above 1200), one job per file, sections in the order header, imports, constants, types, state, helpers, public API, entry point, each under a short divider comment; read game data from the part's `data/` folder and assets from `_data/extracted/` through a relative path or an environment variable, never a path on one machine |
-| `<part>.md` | `paths:` = that folder | Added with the part (`server-emu.md`, `extractor.md`): what it owns, how it's tested, and a **How to add** recipe (a packet handler, an archive format, a map) |
+| `code-organization.md` | `paths:` = the code folders that exist | The template in `code-organization.md` → The project's rule: the skeleton and how to split. The size limit and the dividers are checks |
+| `<folder>.md` | `paths:` = that folder | Added with each code folder's design (`architecture.md`): what each module owns, where new things go, how it's tested, and a **How to add** recipe (a packet handler, an archive format, a map). Its allowed dependencies are in the check |
 
-Rules are short and imperative. The reasons live in the ADRs.
+Rules are short and imperative. Each fact lives once: the reasons in the ADRs, the facts about the target in the
+findings, the limits in `check.bat`. A line that restates the code, a config or another file goes. `check.bat` holds
+the always-loaded text (`AGENTS.md` and every rule without `paths:`, `boundaries.md` excepted) to a budget.
 
 ### settings.json
 
@@ -177,7 +184,8 @@ versions, and the same data. Everything in the git-ignored folders comes from on
 |---|---|---|
 | Fetched | `_external/` repos, `_sdk/tools/` programs | `setup.bat` (URL, commit or version) and `docs/sources.md` (licence, what it's for) |
 | Made by our scripts | `_sdk/patched/`, `_data/extracted/`, decompiler output | the script in `tools/`, called by `setup.bat` or its launcher |
-| Supplied by the user | `_sdk/target/<version>/` | `docs/sources.md`: the version, where it came from, SHA-256 of its main files |
+| Supplied by the user | `_sdk/target/<version>/` | `docs/sources.md`: the version, where it came from, SHA-256 of its main files (`check.bat` compares them) |
+| The user's own saves and settings | `_data/backup/` | the journal: what was copied from where, before the target's first run; never rebuilt |
 | Crawled, only on request | `_data/crawled/` | the crawl script and `docs/sources.md`; `setup.bat crawl` runs them |
 
 Rules:
@@ -203,7 +211,7 @@ setlocal
 cd /d "%~dp0"
 where git >nul 2>nul || (echo git is required: https://git-scm.com & pause & exit /b 1)
 
-rem -- The target: your own copy, never downloaded (docs\sources.md has its hashes) --
+rem -- The target: your own copy, never downloaded; check.bat compares it with the hashes in docs\sources.md --
 if not exist "_sdk\target\<version>\<main file>" (
   echo Copy your install of <target> <version> into _sdk\target\<version>\ and run this again.
   pause & exit /b 1
@@ -222,11 +230,11 @@ rem -- Local settings from their examples --
 rem if not exist game\server-emu\config.toml copy game\server-emu\config.example.toml game\server-emu\config.toml
 
 rem -- Made by our scripts from your copy --
-rem call extract_all.bat
+rem call "%~dp0extract_all.bat"
 
 rem -- Crawls: only with "setup.bat crawl" --
 if /i "%~1"=="crawl" (
-  rem call crawl_wiki.bat
+  rem call "%~dp0crawl_wiki.bat"
   echo Crawls done.
 )
 
@@ -267,13 +275,16 @@ cargo run -- --client "%~dp0_sdk\target\<version>" || pause
 ```
 
 - The `rem` lines say what it does, what it needs and how to stop it.
-- It changes to its own folder first (`%~dp0`), so it works from anywhere.
+- It changes to its own folder first (`%~dp0`), so it works from anywhere, and calls another launcher by its full
+  path (`call "%~dp0extract_all.bat"`): a bare name fails where the shell doesn't search the current folder.
 - It checks its requirements and says how to install what's missing.
 - It pauses on failure so the error stays readable.
 - It is plain ASCII with CRLF line endings: no box-drawing characters, dashes or other non-ASCII text, which `cmd`
   misreads. `.gitattributes` keeps clones in CRLF, but a file you just wrote is LF until you convert it, for example
   with `python -c "import sys; p=sys.argv[1]; d=open(p,'rb').read().replace(b'\r\n',b'\n'); open(p,'wb').write(d.replace(b'\n',b'\r\n'))" setup.bat`.
-- Test it through `cmd` (`cmd /c "setup.bat < nul"`), not by reading it.
+- Test it through `cmd` (`cmd /c ".\setup.bat < nul"`: the `.\` matters where agent shells set
+  `NoDefaultCurrentDirectoryInExePath`), not by reading it. `check.bat` fails on a launcher that isn't
+  ASCII with CRLF, or has no row in `AGENTS.md`.
 - A check over many cases (every screen, every archive, every packet) is one launcher that starts the program once
   and walks them all, writing a result line per case (`methods.md`). It takes an optional list of cases, so a
   re-run can cover only the failures.

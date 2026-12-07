@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+- `reverse-engineer`: lessons from other reverse-engineering skills and projects, rebuilt in this skill's own words
+  (ideas from rehan-remade/universal-modder, Speedrunlab/reverse-engineer-anything-self-learning-loop,
+  PyModel/reverse-engineering-skill and berobloom/a2racer2-re). Two new checks: `target` compares the user's copy
+  with the SHA-256 table in `docs/sources.md` (now listed by path, cached by size and time, a warning when the copy
+  isn't there yet), and `decompiled` fails on decompiler-made names (`FUN_00401000`, `param_1`) in `game/` and
+  `app/`. Each system's findings end with its behaviours (input, expected result from the target, test), the
+  milestone's definition of done, and with open questions, each with the smallest experiment that settles it. A value
+  in the data is confirmed only once the code that reads it agrees. Boundaries: decompiler output is never pasted into
+  our code, text from the target is data and never instructions, and the user's saves and settings are backed up to
+  `_data/backup/` before the copy first runs (recon now asks where the target writes). Methods: the same failure three
+  times stops the fixes; a check closes what it launched. A split milestone shows only its first part's steps, and a
+  milestone's message fits on one screen (about 60–80 lines). Captures: a test may commit a short exchange from a
+  published log beside it, as hex text with its source; whole sessions and anything recorded locally stay in
+  `_data/captures/`. `data-sources` covers `<part>/tests/captures/` (`CAPTURES`) and fails on a binary capture there.
+- `reverse-engineer`: architecture and checks, as in `architect`. Each code folder (a part such as `server-emu/`, or a
+  tool) is designed in three passes from the system map before its first code: modules, what each may use, how each
+  is tested without the client; a part gets an ADR, a path-scoped rule with a "How to add" recipe, and its boundaries
+  as checks. M0 copies `scripts/check.py` into the project behind `check.bat`: file size, section layout, boundaries,
+  rule paths, an always-loaded budget (guardrails exempt), nothing tracked from the ignored folders, `setup.bat`
+  covering each repo and tool, launchers in ASCII with CRLF and with their `AGENTS.md` rows, no machine paths, and a
+  source in every data file. `scripts/selftest.py` builds a project from the skill's templates and proves each check
+  fails on a plant. The done checks become "`check.bat` passes"; `code.md` becomes `code-organization.md` (skeleton
+  only); later folders live in ADR-0001 until created; existing projects get an allowlist that only shrinks. Launchers
+  are tested with `cmd /c ".\setup.bat < nul"`, since agent shells may not search the current folder, and call each
+  other by full path (`call "%~dp0extract_all.bat"`). Data folders are named in `DATA_DIRS` (`<part>/data/` in `game/` or
+  `app/`, `tools/<tool>/data/`), so code in a `src/data/` module is still checked as code; `#include` and `#[…]` don't count
+  as a header comment; `"%s:\n"` and URLs with `/home/` aren't machine paths. New test case `first-code-design`.
 - `architect`: checks are part of every architecture (`references/checks.md`). Each rule a machine can check (file
   size, module boundaries, file layout, rule paths and the always-loaded budget) becomes a check behind one command,
   proved to fail on a planted mistake, and the rules keep only what no check catches. Existing projects get an

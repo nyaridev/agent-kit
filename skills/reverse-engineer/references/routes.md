@@ -35,15 +35,18 @@ every dead end in the journal.
    each one and how the route avoids it; never plan around breaking one (`boundaries.md`).
 3. **What are its files?** Archives and formats by their magic bytes and extensions; which ones have public
    extractors or specs; a first test that unpacks one file.
-4. **How does it talk?** For online targets: the server addresses in its config or binary, the ports, whether the
+4. **Where does it write?** Its saves, settings and logs: in its folder, AppData, Documents or the registry. Its logs
+   are the cheapest view of what it does; what it writes outside its folder belongs to the user and is backed up
+   before the copy first runs (`boundaries.md`).
+5. **How does it talk?** For online targets: the server addresses in its config or binary, the ports, whether the
    protocol is text or binary, and what the community has documented. Read published packet logs and open-source
    servers; don't probe live servers.
-5. **What exists already?** Open-source servers and reimplementations, extractors, format specs, wikis and data
+6. **What exists already?** Open-source servers and reimplementations, extractors, format specs, wikis and data
    sites (`sources.md`). Clone the useful repos into `_external/`, note each one's licence and what it's good for.
-6. **What tools does the route need?** The external programs for `_sdk/tools/` and the small tools and scripts we
+7. **What tools does the route need?** The external programs for `_sdk/tools/` and the small tools and scripts we
    write in `tools/`. For each program, note its batch, headless or scripting mode: most jobs will run many times
    (`methods.md`).
-7. **How will the work be tested fast?** Whether the target can walk many cases in one run: a debug console, a
+8. **How will the work be tested fast?** Whether the target can walk many cases in one run: a debug console, a
    command line, a scripting hook, a way to open any screen or map directly. Later milestones build their checks
    on it.
 
@@ -85,17 +88,22 @@ One system per milestone, in the order the map's Needs column gives, so each one
 test is the cheapest one that proves the milestone, and a test over many cases runs in one session of the client,
 never one launch per case (`methods.md`).
 
+The milestone that writes a code folder's first code (a part such as `server-emu/`, or a tool such as
+`tools/extract/`) starts by designing it from this map, and shows the design with its steps (`architecture.md`).
+
 Every system milestone has the same three parts, in order:
 
 1. **Study:** write the system's findings file first: its parts, its data, what is known and from where, what is
-   still a guess. No code for a system before its findings exist.
+   still a guess, and its behaviours, each with the expected result from the target (`records.md` → Behaviours). No
+   code for a system before its findings exist.
 2. **Build:** the smallest version that works end to end with one or two cases, then the remaining cases.
-3. **Check,** and update the map and the tracker.
+3. **Check** every behaviour, and update the map and the tracker.
 
 **Split a milestone** when it needs more than about 8 steps, covers more than one row of the map, or won't finish in
 one session. Cut along the system's own seams: first the mechanism with a few cases end to end, then the rest in
 families ("M7: the window framework and the 10 simplest windows; M8: inventory and shop windows; M9: the rest").
-Never "M5: all the UI".
+Never "M5: all the UI". Show the first part's steps only, with one line each for the others: their steps come when
+they start, sharpened by what the first one found.
 
 A system gets a findings file, not an ADR. ADRs are for decisions that are hard to undo, whichever milestone they
 come up in.
@@ -104,8 +112,8 @@ A sketch for the server-emulator route:
 
 | Milestone | Goal | Tested by |
 |---|---|---|
-| M2 | The data: extract the client's tables, crawl the wiki values the client doesn't hold, convert both into `server-emu/data/` | the counts and spot checks against the wiki |
-| M3 | Login and entering the world | the original client reaches the world on `127.0.0.1` |
+| M2 | The data: design the converter tool, extract the client's tables, crawl the wiki values the client doesn't hold, convert both into `server-emu/data/` | the counts and spot checks against the wiki |
+| M3 | Design `server-emu/` (its modules, boundaries and checks), then login and entering the world | the original client reaches the world on `127.0.0.1` |
 | M4 | Moving and seeing others on one map | walking in the original client |
 | M5+ | One system each: chat, items, combat, NPCs and shops, quests… | each one in the original client |
 

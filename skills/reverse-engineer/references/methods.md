@@ -88,6 +88,9 @@ the row in the same step.
   scripted live session; the user's eyes on one list.
 - **Too slow?** When a step is mostly startup, you wait on it a third time, or the user says it's slow: stop and find
   a faster way first (the tool's batch or headless mode, another tool, our own harness in `tools/`).
+- **Stuck?** The same failure three times: stop trying fixes. Write in the journal what you know and what you tried,
+  then test one guess at a time with the smallest experiment, change the method, or ask.
+- **Close what you started.** A check that launches the client or a server stops it by its process id when it ends.
 
 | Job | Method | Cost | Instead of |
 |---|---|---|---|

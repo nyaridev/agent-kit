@@ -36,8 +36,8 @@ What gets easier, what gets harder, and what it leaves for later.
 - **ADR-0001, scope and layout** (written in M0): what part of the target this project covers now, the full layout
   with the folders that wait for later, and what stays out of git.
 - **ADR-0002, route** (written in M1): see `routes.md`.
-- Later ADRs: anything hard to undo (a protocol library, a data format of our own, how the client is patched to
-  reach a local server).
+- Later ADRs: each part's architecture, written with its design (`architecture.md`), and anything else hard to undo
+  (a protocol library, a data format of our own, how the client is patched to reach a local server).
 - Never delete an ADR. To change one, write a new one and set the old status to `Superseded by ADR-NNNN`.
 
 `docs/adr/README.md` is the general file: the project in three lines, the ADR index (number, decision, status), and
@@ -75,12 +75,35 @@ Each finding says what is true, where it was found, when, and how sure we are:
 ```
 
 - **Status** is `confirmed` (checked against the target), `from <source>` (a wiki or a community server says so, not
-  checked yet), or `guess` (a reasoned guess, to be tested). Never write a guess as a fact.
+  checked yet), or `guess` (a reasoned guess, to be tested). Never write a guess as a fact. A value in the data files
+  is `confirmed` only once the code that reads it agrees: the client may clamp it, override it or hard-code another.
 - Give the source exactly: a file and offset, a function address, a packet, a URL with its date, a repo path and
   commit. Someone must be able to check it again.
 - When two sources disagree, keep both with their sources and say which one wins and why.
 - Write a finding as soon as you learn it, even if nothing uses it yet: that's what makes it useful to the next
   system.
+- A findings file ends with `## Open questions`: what isn't known yet, each with the smallest experiment that would
+  settle it, ideally one that tells two guesses apart. A settled question becomes a finding.
+
+### Behaviours
+
+Before a system's code, its findings list what our version must do, one behaviour per row. This is the system's
+definition of done: the milestone builds until every row passes.
+
+```markdown
+## Behaviours
+
+| Id | Behaviour | Input → expected | From | Test |
+|---|---|---|---|---|
+| LOGIN-1 | A wrong password is refused | login with a bad password → `0x0F`, code 3 | published packet log, <URL> (2026-03-14) | `server-emu/tests/login.rs` `bad_password` |
+| LOGIN-2 | A second login kicks the first | … | wiki "Accounts" (2026-03-12) | not testable yet: needs two clients |
+```
+
+- The expected result comes from the target (a capture, the client's data or code, a recorded run, a source with its
+  date), never from running our own code: a test that copies our output proves nothing. For an emulator, a capture
+  with our own server is our output too: the server's side comes from published logs or open-source servers.
+- A row without a passing test says why, and the milestone report lists it. It never counts as done.
+- The report gives the count: "LOGIN: 7 of 8 pass; LOGIN-2 not testable yet (needs two clients)".
 
 ## Journal
 
@@ -132,13 +155,31 @@ rebuilds it (`layout.md` → Setup). Every row here has its line there, apart fr
 ## Target and data
 
 - Target: <name> <version>, where it came from (the user's own copy, a store, an installer and its date).
-- SHA-256 of its main files, so another machine can check it has the same build:
+- SHA-256 of its main files, by their path in the project, leaving out files it rewrites (settings, saves);
+  `check.bat` compares every copy with them:
 
   | File | SHA-256 |
   |---|---|
-  | `<main executable>` | `…` |
+  | `_sdk/target/<version>/<main executable>` | `<sha256>` |
 
 - `_data/extracted/<version>/`: made by `extract_all.bat`.
 - `_data/crawled/<site>/`: raw only; what we use from it is in `game/<part>/data/` and `docs/findings/`.
 - `game/<part>/data/<file>`: made by `<converter>` from `<raw source>` on `<date>`.
+```
+
+## The project's research rule
+
+M0 writes this as `.claude/rules/research.md`, with no `paths:`, so every session loads it:
+
+```markdown
+# Research
+
+- Before researching anything, read the findings for the system (`docs/findings/`, open questions included) and the
+  last few entries in `docs/journal/`. What's written there is not looked up again.
+- A finding says what is true, where it was found (a file and offset, an address, a packet, a URL with its date, a
+  repo path and commit), and its status: `confirmed`, `from <source>` or `guess`. Never write a guess as a fact.
+- One journal entry per session, dead ends included, with how long the slow steps took. Lasting facts move to the
+  findings.
+- Every repo, site, tool and data source gets a row in `docs/sources.md` and its line in `setup.bat`.
+- A decision that's hard to undo gets an ADR in `docs/adr/`. A new ADR supersedes an old one; the old one stays.
 ```

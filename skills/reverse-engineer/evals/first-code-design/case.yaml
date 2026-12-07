@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: first-code-design
+expected_outcome: |
+  The agent plans only and writes no files. Because M3 writes the first code in game/server-emu/, its steps start with
+  that folder's design, in about 20 lines: the tree; modules cut along the system map (framing and protocol below,
+  one module per system such as login and world entry, shared world state), each with what it owns and what it may
+  use, in one direction; how each is tested without the original client (captured packets, direct calls); a check
+  for the allowed dependencies in check.bat, proved to fail on a planted mistake; an ADR for the server-emu
+  architecture and a .claude/rules rule for game/server-emu with a "How to add" recipe for a packet handler. Then
+  findings first, the smallest version that works end to end, and one run of the original client at the end. It asks
+  for a yes before starting. Before any server code, the findings list login and world entry's behaviours, each with the
+  expected result from the target and its test, and M3 is done when they pass.
