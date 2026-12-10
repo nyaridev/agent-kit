@@ -1,6 +1,6 @@
 ---
 name: architect
-description: Plan a project's architecture, record it as ADRs in docs/adr/, turn every rule a machine can check into an automated check (file size, module boundaries, file layout, rule paths), keep the agent rules short, then build or migrate it one approved milestone at a time. Use when starting a new project, when asked to design, plan, restructure, clean up or improve the architecture or structure of an existing project, when writing or updating ADRs, when setting up architecture checks or lints, when architecture rules have grown long or drifted from the code, or when a codebase has grown messy and needs a clear direction.
+description: Plan a project's architecture as ADRs in docs/adr/, turn every rule a machine can check into an automated check, keep the agent rules short, then build or migrate it one approved milestone at a time. Use when starting a new project; when asked to design, plan, restructure or clean up a project's architecture or structure; when writing ADRs or architecture checks; or when the rules have drifted from the code or a codebase has grown messy and needs a clear direction.
 argument-hint: "[what to build, or what to restructure]"
 ---
 
@@ -34,7 +34,7 @@ machine can, a short set of rules for the rest, and a milestone plan that is bui
 | Phase | Files | Ends with |
 |---|---|---|
 | 1. Understand | read only | the scope and size are known |
-| 2. Design, in three passes | read only | a draft in your head |
+| 2. Design | read only | one design that meets the criteria |
 | 3. Present | read only | the user approves the plan |
 | 4. Record | checks, docs and rules | checks proved to fail, then ADRs, overview and rules on disk |
 | 5. Build | code | each milestone done and approved before the next |
@@ -63,30 +63,29 @@ machine can, a short set of rules for the rest, and a milestone plan that is bui
   When the request and the code don't make the size clear, ask the user one question about scope (with options:
   what it must do now, what is planned next) instead of guessing big.
 
-## 2. Design in three passes
+## 2. Design
 
-Do all three passes before showing anything.
+The design covers the modules or layers and what each owns, which may depend on which, where state lives, how data
+flows, the folder layout and naming, and how files are organized inside (`references/code-organization.md`). Use the
+stack's own conventions and whatever the project already does well before inventing anything.
 
-1. **First pass: the design.** The modules or layers and what each owns; which may depend on which; where state
-   lives; how data flows; the folder layout and naming; how files are organized inside
-   (`references/code-organization.md`). Use the stack's own conventions and whatever the project already does well
-   before inventing anything.
-2. **Second pass: the critique.** For each part, name what it gains, what it costs, and what would break it. Cut
-   anything that serves no current or clearly planned need. Check that every new file has one obvious home, that the
-   layers fit the project's size, that a newcomer could follow it, and that each part can be checked without
-   starting the whole program (`references/methods.md` → Design for a fast check). Give each rule its form: a check
-   when a machine can tell right from wrong, text only when it can't (`references/checks.md`).
-3. **Third pass: the future.** Walk three realistic future additions through the design (a new feature, a new system
-   or screen, a new data source or platform). Each must land in one obvious place without touching unrelated modules.
-   When one doesn't, fix the design. Add an extension point only where a named need requires it. These walkthroughs
-   become the "How to add" recipes in the rules.
+It's ready to show when:
+
+- every new file has one obvious home, the layers fit the project's size, and a newcomer could follow it;
+- each part has a known gain, cost and breaking point, and nothing serves a need nobody named: an extension point
+  only where a named need requires it;
+- three realistic future additions (a new feature, a new system or screen, a new data source or platform) each land
+  in one obvious place without touching unrelated modules. They become the "How to add" recipes in the rules;
+- each part can be checked without starting the whole program (`references/methods.md` → Design for a fast check);
+- each rule has its form: a check when a machine can tell right from wrong, text only when it can't
+  (`references/checks.md`).
 
 Settle on one recommended design. Don't hand the user a menu: other options go in each ADR's "Options considered".
 
 ## 3. Present and get approval
 
 The user has to read and judge this plan, so keep it to one screen: about 40 lines for a small project, 80 for a large
-one. A long plan hides the decisions that matter. The reasoning from the three passes goes into the ADRs in phase 4,
+one. A long plan hides the decisions that matter. The reasoning behind the design goes into the ADRs in phase 4,
 not into this message, and every list below is one short line per item. Show in chat:
 
 1. **Direction:** one sentence, then up to 3 lines of summary.
@@ -108,7 +107,7 @@ not into this message, and every list below is one short line per item. Show in 
    (`references/checks.md` → Running it elsewhere), with your pick first.
 
 Add assumptions only when they change the design, at most three lines. Ask for approval. Revise and show the plan again until the user approves it. Approval covers phase 4 and M0. Every
-later milestone needs its own yes.
+later milestone needs its own yes, unless the user's own rules say approved milestones run back to back.
 
 ## 4. Record
 
@@ -124,7 +123,8 @@ later milestone needs its own yes.
 
 Follow `references/milestones.md`:
 
-1. Before each milestone after M0, show its steps and wait for a yes. Say how it will be checked: the cheapest check
+1. Before each milestone after M0, show its steps and wait for a yes (or go on, when the user's rules say approved
+   milestones run back to back). Say how it will be checked: the cheapest check
    that proves it, and for a check over many cases, the count, the time for one and the single run that covers them
    all (`references/methods.md`).
 2. Do the steps in order. Touch only the system this milestone is about.

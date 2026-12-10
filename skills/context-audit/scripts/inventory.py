@@ -17,7 +17,7 @@ import subprocess
 import sys
 from pathlib import Path, PurePosixPath
 
-CLASSES = ("restates", "stale", "enforce", "guardrail", "judgment", "out")
+CLASSES = ("restates", "stale", "enforce", "guardrail", "crutch", "judgment", "out")
 KEPT = ("guardrail", "judgment", "out")
 LOAD_ORDER = ("always", "folder", "path", "skill", "on-call", "on-demand", "record")
 ROOT_NAMES = {"AGENTS.md", "AGENT.md", "CLAUDE.md", "GEMINI.md", "CONVENTIONS.md", ".cursorrules", ".windsurfrules",

@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- All skills: shorter descriptions, kept to what each does and the kinds of request that call it.
+- `naming`: says what the names must pass, not how to think. No more "in your reasoning", "in your head" or quotas
+  (15–30 specifics, 6–10 territories, 30–50 candidates); the default tiers, kill pass, default test, scores, set checks
+  and the rule that only surviving names are shown all stay.
+- `architect`, `reverse-engineer`: the "three passes" (design, critique, future) become the criteria a design meets
+  before it's shown: one home for every file, a known gain and cost for every part, three future additions that each
+  land in one place, parts checked without the whole program, a form for every rule. Per-milestone approval stays the
+  default, and the user's own rules can say that approved milestones run back to back (and are committed).
+- `context-audit`: a `crutch` class for text written for older models (boosters, verification rituals, per-step
+  reviews, reasoning scaffolds, fixed step orders, required or banned delegation, hidden budgets, approval gates over
+  whole categories), rewritten as a goal and a completion criterion or deleted. `inventory.py` accepts it, and gate 1
+  lists the crutches. Mentions Claude Code's `/doctor prompt-audit` as a quick first pass.
+
 - `reverse-engineer`: lessons from other reverse-engineering skills and projects, rebuilt in this skill's own words
   (ideas from rehan-remade/universal-modder, Speedrunlab/reverse-engineer-anything-self-learning-loop,
   PyModel/reverse-engineering-skill and berobloom/a2racer2-re). Two new checks: `target` compares the user's copy

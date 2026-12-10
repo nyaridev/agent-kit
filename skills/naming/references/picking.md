@@ -4,7 +4,7 @@ How every name in this skill is found and chosen, whatever the register. The met
 [glacierphonk/naming](https://github.com/glacierphonk/naming) (MIT), extended to in-world names and to the names a
 model produces by default.
 
-Steps 1–6 are internal. The user sees only the names that survive step 6, never the raw list, the kills or the scores.
+The user sees only the names that survive, never the raw list, the kills or the scores.
 
 ## 1. Map territories before any names
 
@@ -21,8 +21,8 @@ belongs", "a hook for pulling eels out of silt", "a nun who owes a river god". T
 For in-world names, also ask: **who touches this thing every day, and what do they call it?** (the maker, the user,
 the victim, the tax collector).
 
-Each answer opens a territory. Write 6–10 territories, each with 8–15 concrete nouns from it: objects, actions, places,
-people, sounds, jargon.
+Each answer opens a territory, and each territory supplies concrete nouns: objects, actions, places, people, sounds,
+jargon.
 
 **Strike the spent territories:**
 
@@ -43,11 +43,10 @@ project, its own docs and data play this part. Without web tools, say the names 
 **Use the brief's own details too.** The user's examples, their audience and their quirks ("pdfs from my bank",
 "a bit messy") are specific to this request, so territories that grow from them are ones no other run shares.
 
-## 2. Generate 30–50 candidates
+## 2. Generate candidates
 
-Generate at least 30 candidates for a single name, or 6–10 per entry when naming several things. Keep imperfect ones,
-because they show where the good ones are. Fewer than 30 for a single name means you haven't left the obvious
-territories yet.
+Generate well past the number you'll show, and keep imperfect ones, because they show where the good ones are. A list
+that never leaves the obvious territories is too short, however long it is.
 
 Methods (spread them; no more than half from one):
 

@@ -1,6 +1,6 @@
 ---
 name: reverse-engineer
-description: Reverse engineer a game or app (the whole thing, one system, or only its assets or data) in a project laid out to grow into a full reverse-engineering effort. Sets up docs/adr/, findings and a research journal, _external/ for open-source references, _sdk/ for tools and the original copy, launchers, lean agent rules and one check command; designs the architecture of every part it builds (modules, boundaries, ADRs, automated checks) before writing its code; then works one approved milestone at a time, from recon to a local server emulator, an asset extractor or a rewrite. Use when the user wants to reverse engineer, decompile, datamine, extract assets or data from, document how a system works in, emulate the server of, make a local or private server for, or remake or port an existing game or app, even if they don't say "reverse engineering".
+description: Reverse engineer a game or app (the whole thing, one system, or only its assets or data) in a project laid out to grow into a full reverse-engineering effort, with ADRs, findings, a research journal, lean agent rules and one check command; designs each part it builds before its code, then works one approved milestone at a time, from recon to a local server emulator, an asset extractor or a rewrite. Use when the user wants to reverse engineer, decompile, datamine, extract assets or data from, document how a system works in, emulate the server of, make a local or private server for, or remake or port an existing game or app, even if they don't say "reverse engineering".
 argument-hint: "[the game or app, and which part: all, a system, or assets]"
 ---
 
@@ -33,14 +33,15 @@ designed before its first line, recorded in an ADR, and held by checks instead o
   only when the user asks (`setup.bat crawl`). Nothing in the ignored folders is made by hand (`references/layout.md`
   → Setup).
 - **Design before code.** Each code folder (a part such as `game/server-emu/`, or a tool such as `tools/extract/`) is
-  designed in three passes before its first line: its modules, what each owns, which may use which, and how each is
+  designed before its first line: its modules, what each owns, which may use which, and how each is
   tested without the whole program. The target's own systems are the seams (`references/architecture.md`).
 - **A check beats a sentence.** Whatever a script can check (file sizes, module boundaries, the paths the rules name,
   launchers, what's in git) is a check in `check.bat`, proved to fail on a planted mistake, with a message that names
   the fix (`references/checks.md`). Agents skim prose; they can't skim past a failing check.
 - **Every line earns its place.** Each fact lives once: reasons in the ADRs, facts about the target in the findings,
   limits in the checks, the rest in short rules. A line that restates the code, a config or another file goes.
-- **One system at a time,** and every milestone needs the user's yes.
+- **One system at a time,** and every milestone needs the user's yes, unless the user's own rules say approved
+  milestones run back to back.
 
 ## Phases
 
@@ -112,7 +113,7 @@ Follow `references/layout.md`:
 7. `check.bat` and `tools/scripts/check.py`, copied from this skill's `scripts/check.py` and set up as
    `references/checks.md` → Setting it up says; it passes on the scaffold.
 8. Done checks (below), then report with a suggested commit message and show M1's steps. Commit only when the user
-   asked you to.
+   asked you to, or their rules say to.
 
 Other launchers come with the thing they start, so M0 adds none besides `setup.bat` and `check.bat` unless something
 can already run.
@@ -149,12 +150,13 @@ recon). Never build the whole target, or a whole
 large system, in one go.
 
 **A new code folder is designed first.** The milestone that writes a folder's first code starts with its design
-(`references/architecture.md`): three passes over the system map, sized to the folder, shown with the milestone's
+(`references/architecture.md`): built from the system map, sized to the folder, shown with the milestone's
 steps in about 20 lines (the tree, each module with what it owns and may use, the checks it adds, the ADR and the rule
 file). One yes covers both. Record it before any of the folder's code: the checks first, each proved to fail on a
 planted mistake, then the ADR, the rule and the skeleton.
 
-1. Before each milestone, show its steps and wait for a yes. Say how it will be tested: the cheapest check that
+1. Before each milestone, show its steps and wait for a yes (or go on, when the user's rules say approved milestones
+   run back to back). Say how it will be tested: the cheapest check that
    proves it, and for a check over many items, the count, the time for one and the single run that covers them all
    (`references/methods.md`). Keep the message to one screen (about 60–80 lines): a design in about 20, each step in
    one or two lines, and the testing inside the steps or in a few lines after them.
@@ -173,10 +175,10 @@ planted mistake, then the ADR, the rule and the skeleton.
    shows the milestone done and the system map is corrected.
 7. Report what changed, how many behaviours pass, what didn't work, what was slow and what replaced it, and a
    suggested commit message. Commit
-   only when the user asked you to. A mistake that came up twice gets a check, not a new rule line
+   only when the user asked you to, or their rules say to. A mistake that came up twice gets a check, not a new rule line
    (`references/checks.md` → Adding to it). A lesson that would help on any target goes in as one line for the skill
    (`references/methods.md` → Improving this skill). In the same message, show the next milestone's numbered steps
-   and ask for a yes.
+   and ask for a yes (or start it, when the user's rules say approved milestones run back to back).
 
 When something contradicts the route, a part's design or a recorded finding, stop: write it in the journal, propose a
 fix or a superseding ADR, and get a yes before working around it. When the user changes direction, update the ADRs,

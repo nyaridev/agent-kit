@@ -15,9 +15,9 @@ names on it.
 - **Fetch pages rather than trusting snippets, at most about 5 fetches.** List pages give the most names per fetch.
   Stop once you have enough examples for the style sheet; a whole database or API dump is never needed.
 
-## 2. Write a style sheet
+## 2. The style sheet
 
-Five to ten lines, in your reasoning:
+What the examples share. The reply shows only its gist (`SKILL.md` → Present):
 
 - **Structures,** and roughly how often each appears (one real word; word + feature word; possessive; invented word +
   feature…).

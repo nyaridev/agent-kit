@@ -42,7 +42,7 @@ Checked by: the inventory tests while working; the whole suite once at the end.
 ## The loop
 
 1. **Ask first.** Before each milestone after M0, show its steps and wait for a yes. The user may reorder, cut or
-   split steps.
+   split steps. When the user's own rules say approved milestones run back to back, show the steps and go on.
 2. **Stay inside the milestone.** No changes outside it. Anything you notice elsewhere goes on the tracker's
    "Later" list.
 3. **Off the plan?** When something comes up that the plan didn't cover, stop and propose an ADR change before going
@@ -57,6 +57,6 @@ Checked by: the inventory tests while working; the whole suite once at the end.
    - `docs/adr/README.md` is updated: the milestone is marked done and the next one's steps are listed.
 6. **Report:** what changed, what was skipped and why, what was slow and what replaced it, any mistake that came up
    twice and the check that now catches it (`checks.md`), and a suggested commit message. The milestone is a safe
-   point to roll back to. Commit only if the user asked you to.
+   point to roll back to. Commit only if the user asked you to, or their rules say to.
 7. **Ask** about the next milestone by showing its numbered steps in the same message, not by asking whether to list
-   them.
+   them (or start it, when the user's rules say approved milestones run back to back).

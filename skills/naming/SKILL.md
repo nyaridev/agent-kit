@@ -1,6 +1,6 @@
 ---
 name: naming
-description: Create distinctive names that fit a project's style, lore and audience, and avoid the generic names AI tools reach for first. Covers apps, products, repos, packages, tools, studios and game titles; features and UI labels; and everything inside a game or story world, such as items, weapons, armor, regions, towns, characters, champions, factions, abilities, creatures, quests, currencies and ranks. Also invents the things themselves (weapon, region or character ideas, each with a few names), renames a project's existing names in small approved batches, and matches a named style ("like Guild Wars 2", "dark fantasy") by researching real examples first. Use whenever the user asks to name, rename, title or brainstorm names or labels for anything, asks for game content ideas that need names, or says a name feels generic or AI-made, even if they don't say "naming".
+description: Create distinctive names that fit a project's style, lore and audience, and avoid the generic names AI tools reach for first, for products, repos, game titles, UI labels and anything in a game or story world (items, places, characters, factions, abilities). Also invents named game content, renames existing names in small approved batches, and matches a named style by researching real examples first. Use whenever the user asks to name, rename, title or brainstorm names or labels for anything, asks for game content ideas that need names, or says a name feels generic or AI-made, even if they don't say "naming".
 argument-hint: "[what needs a name, and any style or count]"
 ---
 
@@ -60,7 +60,7 @@ A number the user gives always wins. "A name" still gets several options for the
   depends on, not the whole repo.
 - **Existing names are the house style.** Match their length, structure, language, capitalization and how plain or
   ornate they are. Never rename what wasn't asked for.
-- **Settle the brief in your head:** what it is, who sees the name and where (store page, hotbar, tooltip, command
+- **Know the brief:** what it is, who sees the name and where (store page, hotbar, tooltip, command
   line), the tone in three words, the cultures or sources behind it, and the limits (length, characters, language,
   platform).
 - **A bare request with no project** ("name my game"): ask one short question with examples (what it is, the tone).
@@ -75,7 +75,7 @@ as such.
 
 ### 3.3 Gather material
 
-Before any names, list 15–30 specifics to build from, in your reasoning:
+Names are built from specifics, found before any names:
 
 - **From the project:** its proper nouns, materials, trades, foods, beliefs, laws, places, history, factions and
   mechanics (what the item does, the stat it changes), its art style, and its audience's own words.
@@ -100,9 +100,9 @@ library, the brain) and strike them for this run.
 
 ### 3.5 Generate and pick (names and ideas)
 
-Follow `references/picking.md`, in your reasoning: map territories, generate 30–50 candidates (6–10 per entry when
-naming several things), run the kill pass and the default test, search clashes for public names, score the survivors
-and show only those that clear the bar. When too few survive, go back to the territories rather than lowering the bar.
+Follow `references/picking.md`: candidates from several territories, the kill pass and the default test, a clash
+search for public names, and scores. Show only the names that clear the bar. When too few survive, go back to the
+territories rather than lowering the bar.
 
 ### 3.6 Check the set
 

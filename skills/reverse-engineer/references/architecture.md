@@ -20,25 +20,25 @@ code. A folder added later (the rewrite's `server/`, a second tool) gets its own
 
 No layers, patterns or extension points for needs no row of the system map has.
 
-## Three passes
+## The design
 
-Do all three before showing anything.
+The modules and what each owns; which may use which, in one direction; where state lives; how data comes in (our data
+files from the folder's `data/`, the target's assets from `_data/extracted/`, packets, input) and goes out; the
+folder tree and names. Cut along the target's own seams: each row of the system map that lands here becomes a module
+of its own, and what several rows share (packet framing, the data loader, the archive reader) sits below them and
+knows nothing of them. Use the language's own conventions (crates or packages, its test layout) before inventing
+anything.
 
-1. **The design.** The modules and what each owns; which may use which, in one direction; where state lives; how data
-   comes in (our data files from the folder's `data/`, the target's assets from `_data/extracted/`, packets, input)
-   and goes out; the folder tree and names. Cut along the target's own seams: each row of the system map that lands
-   here becomes a module of its own, and what several rows share (packet framing, the data loader, the archive reader)
-   sits below them and knows nothing of them. Use the language's own conventions (crates or packages, its test
-   layout) before inventing anything.
-2. **The critique.** For each module, name what it gains, what it costs and what would break it, and cut what no row
-   needs. Check that each module can be tested without the original client or the whole program (`methods.md` → The
-   cheapest check): logic called directly with the target's own bytes, handlers fed captured packets, and slow or
-   outside things (sockets, the clock, files, the client) behind one module a test can replace. Give each rule its
-   form: a check when a script can tell right from wrong (`checks.md`), text only when it can't.
-3. **The future.** Walk the next three rows of the system map through the design, and the step the route grows into
-   (`routes.md`: the emulator's rules reused by our own server, a client beside it). Each must land in one obvious place
-   without touching unrelated modules. When one doesn't, fix the design. These walkthroughs become the "How to add"
-   recipe.
+It's ready to show when:
+
+- each module has a known gain, cost and breaking point, and serves a row of the map;
+- each module can be tested without the original client or the whole program (`methods.md` → The cheapest check):
+  logic called directly with the target's own bytes, handlers fed captured packets, and slow or outside things
+  (sockets, the clock, files, the client) behind one module a test can replace;
+- the next three rows of the system map, and the step the route grows into (`routes.md`: the emulator's rules reused
+  by our own server, a client beside it), each land in one obvious place without touching unrelated modules. They
+  become the "How to add" recipe;
+- each rule has its form: a check when a script can tell right from wrong (`checks.md`), text only when it can't.
 
 Settle on one design. The other options go in the ADR's "Options considered", not in the message.
 

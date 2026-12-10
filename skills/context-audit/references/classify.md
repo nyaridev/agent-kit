@@ -35,6 +35,7 @@ on-demand text misleads whoever opens it.
 | `stale` | It contradicts the code: a command that fails, a folder that moved, a version that changed | delete, or fix if its judgment still holds |
 | `enforce` | A machine can decide pass or fail on any change: names, imports, sizes, formats, banned calls, required files, commands that must pass, paths that must exist | turn into a check, then delete |
 | `guardrail` | It prevents a rare action that's costly or can't be undone: pushing, force-pushing, deleting data, committing secrets, touching production, spending money | keep one line in every condition, and enforce it too where possible |
+| `crutch` | It steers how the agent works instead of saying what done looks like, in a way current models don't need: boosters (IMPORTANT, MUST, "be extra careful"), verification rituals ("double-check your work"), a review after every step, reasoning scaffolds ("think step by step", "in your head", a quota of ideas), a fixed order for steps whose order doesn't matter, required or banned delegation, a hidden or too-small budget, an approval gate over a whole category of actions | rewrite as the goal and a completion criterion, or delete; a real approval need is a `guardrail` |
 | `judgment` | It needs taste or context no check can see: when to ask, how to trade off, what good looks like here | keep if one or two lines; the ablation decides |
 | `out` | Not an instruction: a title, an intro sentence, a pointer, a note for humans | keep, or cut if it costs always-loaded bytes |
 
@@ -47,6 +48,9 @@ How to decide:
 - **Pointers** ("see `docs/api.md`") are `out`. The target's own claims carry the decision.
 - **Be strict about judgment.** Most style rules are a formatter or linter setting. A rule is judgment only when two
   careful engineers could disagree about a given change.
+- **A crutch can hide a judgment.** "Be extra careful with migrations" carries a real point (migrations can lose
+  data): keep that as judgment in one plain line, and drop the booster. In Claude Code, `/doctor prompt-audit` is a
+  quick first pass for crutches.
 
 | Claim | Class | Why |
 |---|---|---|
@@ -55,6 +59,7 @@ How to decide:
 | "Never import `src/server` from `src/client`." | `enforce` | an import rule in the linter, or a test |
 | "Keep files under 400 lines." | `enforce` | a size check in the test run |
 | "Never commit `.env`." | `guardrail` | `.gitignore` plus a deny rule; the line stays |
+| "IMPORTANT: always re-read your changes before finishing." | `crutch` | a booster and a ritual; the check command is the completion criterion |
 | "Ask before changing a public API." | `judgment` | no check knows which change needs asking |
 | "Write clean, readable code." | `judgment` | vague; expect the ablation to drop it |
 
@@ -82,8 +87,9 @@ One screen. Leave the reasoning in `classes.txt`; show the decisions.
 2. **Weight:** claims and bytes per class; always-loaded bytes now and after.
 3. **Checks to add:** a table of rule → mechanism → where it runs (the one check command).
 4. **Stale claims:** each with its fix or "delete".
-5. **Guardrails:** each one kept, with the permission or hook that will also enforce it.
-6. **Judgment kept:** each reworded to one line, with where it will live (root, a path-scoped rule, a skill).
-7. **Next:** that phase 3 will measure the judgment and docs that remain, at about how many runs.
+5. **Crutches:** each with its rewrite (the goal and a completion criterion) or "delete".
+6. **Guardrails:** each one kept, with the permission or hook that will also enforce it.
+7. **Judgment kept:** each reworded to one line, with where it will live (root, a path-scoped rule, a skill).
+8. **Next:** that phase 3 will measure the judgment and docs that remain, at about how many runs.
 
 End by asking for approval.

@@ -1,6 +1,6 @@
 ---
 name: context-audit
-description: Audit a repo's agent-facing text (AGENTS.md, CLAUDE.md, .claude/rules, .cursor/rules, Copilot instructions, skills, architecture and spec docs). Deletes what restates the code, turns every rule a machine can check into a lint, type, test or permission, then runs a blinded ablation eval to prove which remaining text helps agents, and removes the rest. Use when the user says AGENTS.md, CLAUDE.md or the rules have grown too long, wants to prune, trim, slim down or clean up agent instructions or skills, asks whether agents read or need them or which ones are worth their tokens, wants rules turned into lints or tests, or wants to A/B test, ablate or measure instructions or skills, even if they don't say "audit".
+description: Audit a repo's agent-facing text (AGENTS.md, CLAUDE.md, rules, Copilot instructions, skills, agent docs). Deletes what restates the code or is written for older models, turns every rule a machine can check into a lint, test or permission, then proves with a blinded ablation eval which remaining text helps agents. Use when the user wants agent instructions or skills pruned, trimmed, cleaned up or measured, asks whether agents need them or which are worth their tokens, or wants rules turned into lints or tests, even if they don't say "audit".
 argument-hint: "[repo or folder to audit]"
 ---
 
@@ -58,7 +58,8 @@ skill's folder.
 3. Settle the scope. Leave out product text, fixtures and vendored files with `--exclude`, add agent docs the scan
    missed with `--include`, and scan again. Text from outside the repo that loads in every session (the user's own
    rules, a parent folder's `CLAUDE.md`) isn't in scope: name it in the report as constant context.
-4. Classify every claim (`references/classify.md`): `restates`, `stale`, `enforce`, `guardrail`, `judgment` or `out`.
+4. Classify every claim (`references/classify.md`): `restates`, `stale`, `enforce`, `guardrail`, `crutch`, `judgment`
+   or `out`.
    Open the file, config or command a claim talks about before you call it. Write `classes.txt` beside `claims.tsv`,
    one line per claim or range (`12-18 restates package.json scripts`), and run
    `inventory.py summarize claims.tsv classes.txt` until it reports no gaps.
@@ -75,6 +76,7 @@ Approval covers this phase. Follow `references/enforce.md`:
    the plant.
 3. **Then delete the prose** the checks replace, every copy of it (the same rule often sits in `AGENTS.md`,
    `.cursorrules` and a skill). Delete restated and stale claims; fix a stale one only when its judgment still holds.
+   Rewrite each crutch as its goal and a completion criterion, or delete it.
 4. **Shrink the root.** The always-loaded file keeps the check command, the guardrails, judgment that applies to every
    task, and pointers. Domain judgment moves to a path-scoped rule or the skill that needs it.
 5. Run the check command; it must pass. Follow the project's own rule for removed files (some keep them in a dump
