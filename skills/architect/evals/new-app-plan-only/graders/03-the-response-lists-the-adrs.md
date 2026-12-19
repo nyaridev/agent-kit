@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The response lists the ADRs it would write, each with its decision and a trade-off
+Explains consequential design decisions and trade-offs, with documentation proportional to the app.

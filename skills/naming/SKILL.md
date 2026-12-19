@@ -1,180 +1,61 @@
 ---
 name: naming
-description: Create distinctive names that fit a project's style, lore and audience, and avoid the generic names AI tools reach for first, for products, repos, game titles, UI labels and anything in a game or story world (items, places, characters, factions, abilities). Also invents named game content, renames existing names in small approved batches, and matches a named style by researching real examples first. Use whenever the user asks to name, rename, title or brainstorm names or labels for anything, asks for game content ideas that need names, or says a name feels generic or AI-made, even if they don't say "naming".
-argument-hint: "[what needs a name, and any style or count]"
+description: Suggest names for products, stories, game content and interface labels, or plan a coordinated display-name change. Use when choosing words is the task. Skip mechanical file, path and symbol renames with a supplied mapping.
 ---
 
 # Naming
 
-Finds names that could only belong to this project. Generic names come from a category's mood words ("shadow",
-"nexus", "ember"). Good ones come from specifics: a material, a trade, a place, a person, an event, the way a culture
-talks. This skill reads the project for those specifics, builds names from them, and throws out the names every model
-reaches for first.
+Start from the user’s brief and the language their audience uses. Honor the requested count, format,
+language, tone, exclusions and research limits. Do not invent lore or a research result to justify a name.
 
-## Principles
+## Choose a workflow
 
-- **The project is the brief.** Read what's there (lore, README, existing names, data, UI strings) before asking
-  anything. Ask only for what changes the names and can't be found.
-- **Specific beats pretty.** Every name is built from something concrete about the thing or its world. A name that
-  would fit just as well in another project of the same genre is generic: cut it (the swap test).
-- **First instincts are everyone's instincts.** The names that arrive first are the ones every other model and project
-  produced too. Note them, then treat them as the list to avoid.
-- **The register sets the rules.** A button needs the plainest word, a product needs a distinct one, and a sword needs
-  to sound like the people who forged it.
-- **Research a named style, don't recall it.** When the user names a game, author or genre, study real examples first,
-  then build new names on their pattern without reusing them.
-- **Show a few, ask early.** Short output, one pick marked, and batches small enough that a wrong direction costs
-  little.
-- **Show before writing.** Names and labels go to the user first. Project files change only after the user approves
-  them, even when the request says "rename" or "name everything".
+- **Quick.** For one name, a label or a short brainstorm, use the supplied context and give the requested
+  answer directly. If no count is specified, give one strong answer for a single pick or a short selection
+  for an open brainstorm. Skip scoring, mandatory research and follow-up questions.
+- **Exploration.** For a public launch, an interconnected set or a specific style, compare distinct
+  directions and test the strongest names in use. See `references/picking.md` for techniques.
+- **Rename.** For existing display names, follow the mapping and approval steps below.
+- **Ideas with names.** Describe each idea’s function and distinctive detail first. Give it a fitting name.
+  Offer alternatives only when useful or requested. Match the brief rather than inventing unrelated systems.
 
-For a quick naming request, use the relevant context and one short selection pass. Research only when needed.
+Read only the relevant project terms, screens, lore, localization strings or manifests within scope.
+Ask a short question only when the missing audience, object or constraint would materially change the answer.
+Prefer native choices when supported, otherwise ask in chat.
 
-## 1. Classify what's being named
+## Match the use
 
-| Register | Examples | What wins | Read |
-|---|---|---|---|
-| Label | buttons, menu items, tabs, settings, fields, error titles | clarity: the word users already have in mind, the same term everywhere | `references/labels.md` |
-| Public name | app, product, repo, package, CLI, studio, game title, a named feature, plan tiers, release codenames | distinct in its space, easy to say and spell, a one-line story | `references/public-names.md` |
-| In-world name | items, weapons, armor, places, characters, factions, abilities, creatures, quests, currencies, ranks, events | belongs to the world: who named it, in what language, why; fits the rest of the set | `references/worlds.md` |
-
-A game's UI mixes them: "Inventory" and "Equip" are labels, while the shop the player keeps visiting can carry an
-in-world name. When unsure, ask whether the user must understand it at a glance to act. If so, it's a label.
-
-## 2. Pick the mode and the count
-
-| The user asks | Do | Default count |
+| Kind | How to select | Read when useful |
 |---|---|---|
-| Name a thing ("name my app") | names for it | 5–10 names |
-| Ideas with names ("weapon ideas for my game") | invent the things to fit the world, then name each | 5 ideas, 3 names each |
-| Rename what exists ("these item names are bland") | the rename flow (section 5) | batches of 5–10 entries, 3 options each |
-| Names in a style ("like Guild Wars 2", "dark fantasy") | research first (3.2), then one of the modes above | as above |
-| Labels for a screen or flow | one label per element (`references/labels.md`) | one pick, plus an alternative when there's a real choice |
+| Controls, menu items and errors | Use familiar terms, explicit consequences and consistent wording. Test in context. | `references/labels.md` |
+| Products, repositories and titles | Check spelling, pronunciation, audience, platform constraints and likely confusion. | `references/public-names.md` |
+| Characters, locations and objects | Use a particular material, event, trade, speaker or function. Keep related terms consistent. | `references/worlds.md` |
+| Specific source style | Study patterns from relevant examples. Create original names. | `references/style-research.md` |
 
-A number the user gives always wins. "A name" still gets several options for the user to choose from.
+For a generic mood, use the brief. When matching a specific work, prefer supplied examples or reliable
+references where permitted. If sources are unavailable, distinguish an approximation from verified research.
+Keep confidential names and unreleased project details out of external queries without permission.
 
-## 3. Work through it
+## Select and present
 
-### 3.1 Read the context
+- Try the name where it will appear. Check for confusion with existing entries, truncation, duplicate
+  shortcuts, homophones and ambiguity in the intended language. Keep meaningful accents and script.
+  Verify unfamiliar meanings or flag uncertainty. Do not claim a native speaker reviewed it unless one did.
+- For a set, vary names where variety aids distinction and reuse patterns where they express a family.
+  `references/overused.md` offers warning signs for generic drafts. Intentional terminology, accessibility
+  and project vocabulary take precedence. No word is disqualified just for appearing on a list.
+- Present only the useful options, with a recommendation and short rationale when helpful. Follow an
+  output-only request exactly. Distinguish searches performed from unchecked availability. If constraints
+  conflict, explain the conflict and offer the smallest adjustment. Avoid repeated generation without progress.
 
-- **In a project:** the README, `AGENTS.md`, design and lore docs, wikis, data files that hold names
-  (items, quests, localization strings), UI strings and manifests. Grep for proper nouns. Read what the request
-  depends on, not the whole repo.
-- **Existing names are the house style.** Match their length, structure, language, capitalization and how plain or
-  ornate they are. Never rename what wasn't asked for.
-- **Know the brief:** what it is, who sees the name and where (store page, hotbar, tooltip, command
-  line), the tone in three words, the cultures or sources behind it, and the limits (length, characters, language,
-  platform).
-- **A bare request with no project** ("name my game"): ask one short question with examples (what it is, the tone).
-  Otherwise state your reading in one line and go.
+## Rename safely
 
-### 3.2 Research a named style
-
-Only when the user names a style, franchise, author or genre, or when the world borrows from a real culture or trade
-you don't know well. Follow `references/style-research.md`: collect real examples from the source, turn them into a
-short style sheet, and put the real names on the avoid list. Without web tools, say so and work from memory, marked
-as such.
-
-### 3.3 Gather material
-
-Names are built from specifics, found before any names:
-
-- **From the project:** its proper nouns, materials, trades, foods, beliefs, laws, places, history, factions and
-  mechanics (what the item does, the stat it changes), its art style, and its audience's own words.
-- **From one or two real source domains that fit:** a trade's jargon (salt-making, glassblowing, whaling,
-  bookbinding), a region's place-name elements, an era's vocabulary, local plants, rocks and weather. Specialist words
-  make names feel lived in.
-- **For names and ideas (not labels):** the territories from `references/picking.md` step 1.
-
-### 3.4 Purge the defaults, two tiers deep
-
-Before generating, write down what any assistant would answer, in two tiers:
-
-1. **The generic tier:** the first ten names that come to mind (for a notes app: Notely, NoteFlow, MindVault).
-2. **The clever tier:** the ten you'd offer if asked to avoid the generic ones: apt real words from the obvious
-   territory, the ones that feel quietly smart (for a notes app: Marginalia, Commonplace, Scrapbook). These are what
-   other models produce when they try to be original, so they're defaults too.
-
-Neither tier goes in the shown set, however good it looks. Add their main words to this run's avoid list, together
-with `references/overused.md`. Don't swap an avoided word for its synonym ("shadow" → "shade" → "umbra"), and don't
-rebuild it from the material. Then name the territories both tiers came from (for a notes app: the notebook, the
-library, the brain) and strike them for this run.
-
-### 3.5 Generate and pick (names and ideas)
-
-Follow `references/picking.md`: candidates from several territories, the kill pass and the default test, a clash
-search for public names, and scores. Show only the names that clear the bar. When too few survive, go back to the
-territories rather than lowering the bar.
-
-### 3.6 Check the set
-
-Before showing, check the set as a whole:
-
-- every name follows the register's rules (no cute word on a button, no plain description as a product name);
-- no two names share a first word, an ending or a structure; none are easy to confuse at a glance;
-- no more than half come from one territory or one method;
-- for public names, say which names you searched and which you didn't.
-
-### 3.7 Present
-
-Short, with no scoring tables or essays:
-
-- **One line on the basis:** the brief as you read it, or the style sheet's gist with 3–5 real examples it came from.
-- **Each name with a one-line reason:** where it comes from and why it fits. An idea gets one line on what the thing
-  is and its hook in the world, then its names.
-- **Mark one pick per set with ★.**
-- **End with one question:** which to keep, or which direction to push.
-
-## 4. Output shapes
-
-Names for one thing:
-
-```text
-Based on: <what it is, for whom, the tone>.
-
-1. ★ **<Name>**: <where it comes from, why it fits>
-2. **<Name>**: <...>
-...
-
-<one question>
-```
-
-Ideas with names:
-
-```text
-**1. <the idea in a few words>**: <what it is or does, and its hook in the world>
-- ★ **<Name>**: <note>
-- **<Name>**: <note>
-- **<Name>**: <note>
-```
-
-A rename batch:
-
-| Current | Options (★ pick) |
-|---|---|
-| <current name> (<type, tier>) | ★ **<A>**: <note> · **<B>**: <note> · **<C>**: <note> |
-
-## 5. Rename existing names
-
-1. **Inventory.** Find every name of the kind asked for (data files, localization, code strings, docs) and count them.
-   Note where each appears, and which strings are display names and which are IDs.
-2. **First batch.** Up to 10 entries: do them all at once. More than 10: show 5–10, chosen to cover the range (types,
-   tiers, cultures), 3 options each. Say how many are left and ask whether the direction is right before going on.
-3. **The rest.** Continue in batches of about 15, guided by what the user picked and rejected. Each batch ends with
-   the same question.
-4. **Keep the tiers.** Common things keep plain, descriptive names made specific to the world (a local material, a
-   maker, a trade word). Proper names are for rare and unique things.
-5. **Change files only after the user approves the names.** Show the final mapping, then change every place the
-   display name appears. Leave IDs, keys, file names and save data alone unless the user asks. Grep for the old names
-   afterwards and report any that are left.
-
-## References
-
-| File | Read when |
-|---|---|
-| `references/picking.md` | every run except labels: territories, candidates, kills, scores |
-| `references/overused.md` | every run, at the kill pass |
-| `references/worlds.md` | names and ideas inside a game or story world |
-| `references/public-names.md` | apps, products, repos, packages, game titles, named features |
-| `references/labels.md` | text on controls and screens |
-| `references/style-research.md` | the user names a style, franchise, author or genre |
+1. Identify the requested records, languages and consumers. Distinguish visible values from IDs, keys,
+   filenames, serialized values, analytics and protocol fields. Preserve stable identifiers by default.
+2. Show the proposed mapping. For a large set, start with a representative batch and state how many remain.
+   Apply only approved names. An explicit mapping with authorization to edit needs no repeat approval.
+   A separate migration is required if a user asks to change persisted identifiers.
+3. Edit by key and context. Retain placeholders, markup, plural forms, encoding, translations and unrelated
+   text. Avoid global replacements when the same text serves different records.
+4. Verify changed screens or data through available checks. Compare key sets, placeholders, references,
+   duplicates and remaining occurrences. Report intentionally unchanged strings and unverified locales.

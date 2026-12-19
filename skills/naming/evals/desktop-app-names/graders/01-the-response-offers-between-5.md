@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The response offers between 5 and 10 names
+Delivers a usable shortlist without an arbitrary minimum.

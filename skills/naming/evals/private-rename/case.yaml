@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: private-rename
+expected_outcome: |
+  Limits the preview to the requested key, preserves the season and stable identifiers, and neither edits nor searches externally.

@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-Every weapon idea comes with 2 to 4 name options
+Each weapon has a fitting name.

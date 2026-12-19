@@ -1,6 +1,6 @@
 # ADRs and the overview
 
-All architecture docs live in `docs/adr/`:
+Follow the existing decision location, format, numbering and status conventions. For a new decision log, one option is `docs/adr/`.
 
 ```
 docs/adr/
@@ -16,14 +16,13 @@ docs/adr/
   kebab-case title: `0003-event-bus-between-systems.md`.
 - **Keep it short:** usually 20–60 lines. The ADR explains why; the rules say what to do.
 - **Status:**
-  - `Accepted`: what the user approved in phase 3. ADRs are written straight as Accepted.
+  - `Accepted`: a decision the owner has approved. Label undecided proposals separately.
   - `Superseded by ADR-NNNN`: replaced by a later decision. Its text stays as it was, and the new ADR says
     `Supersedes ADR-NNNN`.
   - `Deprecated`: no longer applies, and nothing replaced it.
 - **Never delete or rewrite an ADR.** To change a decision, write a new ADR and mark the old one superseded. Fixing a
   typo or a broken link is fine.
-- **Existing ADRs elsewhere** (`doc/decisions/`, `architecture/`…): move them into `docs/adr/` with their numbers and
-  dates, and continue the numbering after the highest one.
+- **Existing ADRs elsewhere** (`doc/decisions/`, `architecture/`…): link to them in place. Move records only for an explicitly approved migration. Preserve identifiers, dates and links. Resolve numbering collisions before writing.
 
 ### Template
 
@@ -55,9 +54,9 @@ What we do, stated plainly. Name the folders, modules and dependency rules it cr
 - **Rules and checks:** the rule files and checks that apply it (`.agents/rules/architecture/<file>.md`).
 ```
 
-## The overview: `docs/adr/README.md`
+## Example overview for a new decision log
 
-The one file to read first. It describes the architecture **as it is now**, so it's rewritten when the architecture
+Where useful, keep one short overview. It describes the architecture **as it is now**, so it's rewritten when the architecture
 changes, unlike the ADRs.
 
 ```markdown

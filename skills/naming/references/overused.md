@@ -1,12 +1,7 @@
 # Overused names
 
-What language models, name generators and most first drafts reach for. Use this file to filter, never as a source.
-
-- **A hit is cut,** unless the word comes from the project's own material (the lore already has a river called the
-  Ember, the app already uses "Vault" for a feature).
-- **The whole family is worn,** not just the listed word. Replacing "shadow" with "shade", "umbra", "gloom" or "dusk"
-  changes nothing. Go back to the material instead.
-- **Shapes matter more than words.** A fresh word in a worn shape still reads as generated.
+Use these examples to notice repetition in a draft. They are illustrative and time-sensitive.
+Retain familiar words when the user requests them, they serve clarity or they fit the project.
 
 ## Shapes
 

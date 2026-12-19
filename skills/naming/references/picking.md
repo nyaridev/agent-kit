@@ -1,10 +1,10 @@
-# Picking names: territories, candidates, kills, scores
+# Picking names: exploring and comparing candidates
 
-How every name in this skill is found and chosen, whatever the register. The method is adapted from
+Optional techniques for an exploratory shortlist. The method is adapted from
 [glacierphonk/naming](https://github.com/glacierphonk/naming) (MIT), extended to in-world names and to the names a
 model produces by default.
 
-The user sees only the names that survive, never the raw list, the kills or the scores.
+Explain useful trade-offs briefly when requested.
 
 ## 1. Map territories before any names
 
@@ -24,21 +24,8 @@ the victim, the tax collector).
 Each answer opens a territory, and each territory supplies concrete nouns: objects, actions, places, people, sounds,
 jargon.
 
-**Strike the spent territories:**
-
-- the ones both default tiers came from (`SKILL.md` → Purge the defaults);
-- the thing's own category words (for a file app: file, folder, sort, tidy, organize; for a sword: blade, edge, steel);
-- the one every product of this kind uses (navigation for guides, light for clarity, forges for builders, cleaning
-  for organizers, shadow and blood for dark fantasy).
-
-Keep the 2–3 richest of what's left, and try crossing two of them: the most distinct names often join two
-territories that don't usually meet.
-
-**Bring in words from outside.** Words you recall come out the same every time; words you read don't. When web tools
-are available, fetch one term list for each kept territory (a trade's glossary, a field guide, a dialect or
-regional word list, a period source) and take candidates from what's on the page, including its less-known entries.
-Fetch before you have names: a page opened to back up a name you already had is a clash check, not material. In a
-project, its own docs and data play this part. Without web tools, say the names come from memory.
+If one domain dominates, try a different analogy. Use trusted glossaries for unfamiliar terms when
+appropriate. Respect research limits and confidentiality. A deliberate shared root can help users navigate a set.
 
 **Use the brief's own details too.** The user's examples, their audience and their quirks ("pdfs from my bank",
 "a bit messy") are specific to this request, so territories that grow from them are ones no other run shares.
@@ -58,63 +45,23 @@ Methods (spread them; no more than half from one):
 - **In a world, also:** an owner's or maker's name, what the locals call it, an eroded compound, an epithet, a word
   coined from the culture's palette, an outsider's label (`worlds.md` → Methods).
 
-## 3. Kill pass
+## 3. Check fit
 
-**Hard kills.** One is enough:
+Identify concrete reasons to reject a candidate, such as a prohibited term, a misleading promise, an
+unpronounceable cluster for the audience or confusion with another item. Generic words can be the right
+choice for everyday objects and UI labels. Use `overused.md` to question a generic list, without treating
+the examples as a blacklist.
 
-- it's in either default tier (`SKILL.md` → Purge the defaults), or built on the same main word;
-- it's on the avoid list or has one of its shapes (`overused.md`), unless the word comes from the project's material;
-- it copies or nearly copies a known name: a product in the same space, a famous fiction name, a name from the
-  researched source, another name in this project;
-- **the default test:** it's the most apt real word from the most obvious territory, the name any assistant given
-  the same brief would likely offer, plainly or when trying to be clever. Treat every name that came easily and felt
-  right at once as a default. A name survives this test when it needed a step the brief doesn't hand you: a crossed
-  territory, a trade term, a fact from the project, a borrowed word with a reason.
+## 4. Check clashes for public names
 
-**Red flags.** Two "yes" answers kill the candidate:
+When appropriate and permitted, check likely finalists in the relevant store or registry, including similar
+spellings and nearby competitors. Distinguish an exact collision from an unrelated use. State what was
+checked, where and what remains unknown. Do not infer domain availability, exclusivity or legal clearance.
 
-- Would someone hear it and say "oh, like…" and name other things?
-- Is there no story you could tell in 15 seconds about why it's called that?
-- Would people need it spelled out after hearing it once?
-- Does it work only written, or only spoken?
-- Is it a cool-sounding word with no link to the thing?
-- Would it fit a different product, or a different game of the same genre, just as well (the swap test)?
-- Remove stylization (capitals, odd spelling, apostrophes): does it become generic?
-- Is its main virtue that it's free (domain, handle, unused in the lore)?
-- Does any common meaning of the word work against the thing (a "Drift" that's meant to be precise)?
-- Would the reaction to its story be "so what?" or "I don't get it"?
+## 5. Compare finalists
 
-**Compound test:** cover each half in turn. If either half could be swapped for a synonym and the name stays just as
-good, the compound has no specificity: kill it.
-
-## 4. Check clashes (public names)
-
-Before scoring, search the 8 or so strongest survivors when web tools are available: "<name> <category>", "<name>
-app", "<name> game", and the store or registry the name ships to (Steam, app stores, npm, GitHub, Roblox). A direct
-competitor or a known product in the same space kills the name; a use in a nearby space is noted as a risk. A common
-dictionary word will have its exact domain taken: say so rather than searching it.
-
-In-world names skip the web check unless the user names a style to match. They still get the famous-name and
-project-name checks from step 3.
-
-## 5. Score the survivors
-
-Rate each 1–5 and weight it:
-
-| Criterion | Weight | What a 5 looks like |
-|---|---|---|
-| Image | ×3 | plants a concrete picture you could draw |
-| Not a default | ×3 | a model given the same brief would be unlikely to offer it |
-| Story | ×2 | a one-breath reason that gets "that's clever", not "so what?" |
-| Distinct | ×2 | nothing else in its space or genre sounds like it |
-| Say and spell | ×2 | heard once, written correctly, remembered tomorrow |
-| Fit | ×2 | public: suits the audience and tone; in-world: sounds like its culture and the existing names |
-| Sound | ×1 | its sounds match the thing's character (section 6) |
-| Length | ×1 | fits where it appears: a tray tooltip, a hotbar, a store thumbnail, a map label |
-| Lasting | ×1 | won't date (no "AI", no current slang) |
-
-The maximum is 85. Show only names scoring 60 or more. Between close scores, prefer the stronger image, then the
-cleaner say-and-spell, then the better story.
+Prioritize the constraints of the brief. Compare audience fit, clarity, memorability, distinctiveness,
+sound, accessibility and durability where relevant. A numerical score can hide a disqualifying conflict.
 
 **Sentence test** for the finalists: say each in the sentences it will live in. Public: "have you tried X?", "X moved
 it to Finance", "X is down". In-world: an NPC line ("take the X to the ferryman"), a tooltip, a map label, a kill
@@ -147,15 +94,7 @@ sound.
   decoration. Check what it means (and in neighbouring languages), how the audience will say it, and its plain-ASCII
   spelling.
 
-## 8. Loop back instead of lowering the bar
+## 8. Finish
 
-- **Everything dies in the kill pass:** the territories are spent. Go back to step 1 and map new ones.
-- **Fewer survive than you need to show:** generate more in the territories that produced survivors, or open new
-  ones. Show the full count (5–10 by default); never show fewer because the clash search killed some.
-- **Nothing scores 60:** the territories are weak. Go back to step 1.
-- **The user rejects every name:** revisit the brief: the tone, the audience or what the thing is.
-
-## What the shown set looks like
-
-The top scorers, spread across at least two territories and two methods, with no more than one name built on any
-single word. Each one carries its one-line story, which is the reason it survived.
+Stop once you have a useful set. If every candidate fails a hard constraint, try a different source of ideas
+or explain the limiting constraint. If the user rejects the direction, revisit the brief before expanding it.

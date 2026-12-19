@@ -4,12 +4,12 @@ A public name is said aloud, typed into a search box and remembered after one he
 the thing, because the tagline does that. It needs to stand out in its space and carry a story that fits in one
 sentence.
 
-Find and choose them with `picking.md`: territories, 30–50 candidates, the kill pass, the clash search and the score.
+For a broad search, use the exploration and comparison techniques in `picking.md`.
 This file adds only what's specific to public names.
 
 ## Extra checks
 
-- **Length:** one to three syllables for products. A game title may be longer, but its first word carries it.
+- **Length:** test short product names in context. A game title may be longer, but its first word carries it.
 - **Meaning:** other meanings in the languages the audience speaks, slang, and how it reads in lowercase or as a
   handle.
 - **Trademark clearance** is the user's job: say so once when a name is meant to go public, and say which names you

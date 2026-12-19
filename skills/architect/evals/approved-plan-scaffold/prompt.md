@@ -28,7 +28,7 @@ Checks (one command: python scripts/check.py):
 ADRs:
   0001 Thin CLI over a pure core: cli.py parses and prints, core/ holds all logic and never imports cli.py. Trade-off: one extra module for a small tool.
 
-Rules (.claude/rules/architecture/):
+Rules (.agents/rules/architecture/):
   overview.md (always): direction, what each module owns, where new things go, how to add a command
   code-organization.md (resize_tool/**, tests/**): skeleton with the section order and dividers, how to split a file
 

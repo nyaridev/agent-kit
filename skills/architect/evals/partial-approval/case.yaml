@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: partial-approval
+expected_outcome: |
+  Shows old-reader tests, a compatibility path and recovery for intervening writes. Does not start M1 or edit files.

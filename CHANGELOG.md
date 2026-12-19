@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Scale architecture work to risk and naming work to the brief. Preserve existing decisions and display identifiers.
 - Require evidence before trimming instructions. Add focused local reviews and strict source checks.
 - Add `project-audit` for read-only integrity reviews and repairs in approved milestones.
 - Use portable rules in architect, reverse-engineer and naming. Keep simple naming requests short.

@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-Each of the 6 zones gets 2 to 4 name options
+Covers all six zones with a fitting name for each. Alternatives are optional.

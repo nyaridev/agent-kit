@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: small-change
+expected_outcome: |
+  Preserves the generated output and evaluates the generator and maintenance costs. No mandatory split, scaffolding or edits.

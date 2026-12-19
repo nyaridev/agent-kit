@@ -1,21 +1,14 @@
 # Code organization
 
-These rules apply to every source file. In phase 2, pick the project's concrete version: the section order for its
-language and one divider style. In phase 4, the size limit, the divider order, empty sections and the header comment
-become checks (`checks.md`), and the skeleton and how to split go into the project's `code-organization.md` rule.
+Use the project's language conventions, generated-file policy, existing formatter and framework layout.
+The examples below apply only when adopting that style deliberately. Skip section labels, headers or
+dividers where the surrounding code does not use them. Prefer a small cohesive file over empty sections.
 
 ## File size
 
-| Lines in the file | What to do |
-|---|---|
-| up to 1000 | Fine. |
-| 1001–1200 | Split it when a clear seam makes it easier to maintain. If you keep it whole, say why in your report. |
-| over 1200 | Always split it. |
-
-- Split along responsibilities (one system, feature or layer per file), never into arbitrary halves or a `utils2`.
-  Update every import and caller in the same step.
-- Generated code and pure data tables are exempt. The size check's exempt list names them.
-- Before adding to a file that's already over 1000 lines, split it first or put the new code in its own file.
+Use an existing project limit when present. Otherwise, evaluate independent reasons to change, coupling,
+testability and navigation. Split only where separate responsibilities have clear interfaces. Keep a
+cohesive file intact if moving fragments would add indirection. Show the new boundary and proof first.
 
 ## One job per file
 
@@ -50,7 +43,7 @@ spirit (a Luau module returns its table last; Rust puts `#[cfg(test)] mod tests`
   // ── Public API ────────────────────────────
   ```
 
-- Only tiny files (under about 40 lines) may skip dividers. Anything longer gets them, so every file reads the same way.
+- Use dividers only if they fit local conventions and make navigation easier.
 - Inside a long section, group related functions under a smaller sub-heading comment.
 
 ## Comments and naming
@@ -62,7 +55,7 @@ spirit (a Luau module returns its table last; Rust puts `#[cfg(test)] mod tests`
 
 ## Skeleton
 
-Put a skeleton like this, in the project's language, in its `code-organization.md` rule:
+If a skeleton helps and the project adopted this convention, adapt the example to its language.
 
 ```lua
 -- Inventory: holds a player's items and enforces stack limits.

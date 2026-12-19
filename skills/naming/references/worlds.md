@@ -18,15 +18,15 @@ three questions below and names stop sounding generated.
 
 Give each culture a palette, and keep its names inside it:
 
-- 8–12 consonants and 3–5 vowels it uses often, and a few it never uses;
+- recurring consonants and vowels it uses often, and a few it never uses;
 - its syllable shapes and typical name length;
-- 4–8 recurring pieces with meanings (hill, ford, salt, smith, "daughter of"), so names share roots the way real
+- recurring pieces with meanings (hill, ford, salt, smith, "daughter of"), so names share roots the way real
   places do;
 - how it builds names: compounds, possessives, patronymics, epithets, titles, numbers.
 
 If the project already has names, derive the palette from them first. Otherwise borrow structure and texture from a
 real language family that fits (Frisian, Basque, Welsh, Finnish, Old Norse place-name elements) and build new words
-with it. Don't lift famous words, and check what real words mean. Two cultures must sound different at a glance.
+with it. Don't lift famous words, and check what real words mean. Use shared linguistic history when the brief calls for it.
 
 ## Methods
 

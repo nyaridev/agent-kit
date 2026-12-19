@@ -8,16 +8,11 @@ the rest while they work. Write them in phase 4, after the checks.
 Use the project's existing portable rules directory or `.agents/rules/architecture/`. List each topic in
 `AGENTS.md` with its scope. Keep one copy. Keep runtime configuration separate.
 
-## The rule files
+## Optional topics
 
-Pick by the project's size (`SKILL.md` → Understand). Each file covers one topic and stays within the budget (Keeping
-rules lean, below). Use imperative sentences, with no explanations: the reasons are in the ADRs.
-
-| File | Always? | What it holds |
-|---|---|---|
-| `overview.md` | via `AGENTS.md` | The direction in 2–3 lines; the module table (what each owns); a "where new things go" table; which file has each "How to add" recipe; "architecture changes need a new ADR in `docs/adr/`, and an update to `docs/adr/README.md`, these rules and the checks" |
-| `code-organization.md` | for source changes | A tiny skeleton file showing the section order and divider style, and how to split a file along its seams (`code-organization.md` in this skill). The size limit and the layout are in the checks, so it doesn't repeat them |
-| `<module>.md` | medium and large projects | One module or layer: what it owns, its naming, and a **How to add** recipe. Its allowed dependencies are in the boundary check |
+Use a short existing section for a small project. Split architecture guidance into an overview, module
+recipes or code conventions only when distinct tasks need them. Name actual locations and when to read
+them. The overview can summarize ownership and route readers to the current decision index.
 
 ### "How to add" recipes
 
@@ -31,76 +26,16 @@ They come from the third design pass. Each one is a few numbered steps that name
 3. Talk to other systems only through events in `src/core/events.ts`, never by importing them.
 ```
 
-### Path-scoped rules
+### Scoped rules
 
-A rule file that applies only to some files starts with `paths:` frontmatter, to document its scope. Route matching tasks through `AGENTS.md`:
-
-```markdown
----
-paths:
-  - "src/systems/**"
----
-
-# Systems
-```
-
-- Route architecture work to `overview.md` from `AGENTS.md`. Runtime support for path filters varies.
-- Use globs that match the real folders. The agent-text check fails on a glob that matches no file.
-
-## Keeping rules lean
-
-Every always-loaded line costs tokens in every session, and every copied fact can drift from its source.
-
-- **Each fact lives once:** reasons in the ADRs, limits and allowed dependencies in the checks, the rest in the rules.
-  A rule points to the other places; it never copies them.
-- **No line restates** the code, a config, a check's own failure message or another rule. If a line wouldn't change
-  what an agent writes, drop it.
-- **Budget,** in non-blank lines: the always-loaded architecture text (`AGENTS.md` → Architecture plus `overview.md`)
-  stays under about 40 for a small project, 60 for a medium one and 80 for a large one; each path-scoped file under
-  about 60. The plan sets the numbers and the agent-text check fails above them.
-- **The one exception** is `docs/adr/README.md`, which is for people: it opens with the direction. Nothing else is
-  copied there.
-- **Scope it:** what applies to some files only goes in a path-scoped file, so it loads only when it's needed.
-
-## Connecting the rules
-
-1. **`AGENTS.md`** gets an `## Architecture` section (create `AGENTS.md` if it's missing):
-
-   ```markdown
-   ## Architecture
-
-   | Rules | Applies to |
-   |---|---|
-   | `.agents/rules/architecture/overview.md` | everything |
-   | `.agents/rules/architecture/code-organization.md` | `src/**` |
-
-   Decisions, their reasons and the milestone plan: `docs/adr/README.md`.
-   ```
-
-   It points to the files and repeats nothing they say, not even the direction. The check command goes with the
-   project's other commands.
-2. Verify that every task has a route to its rules, including in nested projects.
-3. Run the check command: the agent-text check confirms every path in `AGENTS.md`, the overview and the rules exists.
+Describe scope in the task map. Optional `paths` globs can document file scope when supported. Verify
+that each matches the intended files. Never rely on unspecified automatic loading. Keep the map short
+enough to scan. Use a word or line budget only when the project adopts one.
 
 ## Replacing old rules
 
-For an existing project that already has architecture, design, structure or code-style rules:
-
-1. **Find them** in phase 1. Inventory `AGENTS.md`, existing rules, contribution guidance and design docs.
-2. **Sort every architecture line.** Open the code or config a line talks about before you call it:
-
-   | Class | The line… | What happens |
-   |---|---|---|
-   | restates | says what the code, a config or a check already says | dropped |
-   | stale | is no longer true, or stops being true with this plan | dropped |
-   | check | is one a machine can tell right from wrong on | becomes a check (`checks.md`), then the line goes |
-   | judgment | is true, needed before writing, and no check can catch it | carried into the new rules or an ADR, in as few words as hold it |
-
-3. **List them in phase 3:** each file or section, whether it's removed or replaced, and the lines by class.
-4. **In phase 4,** write the checks and the new rules first. Update only the approved sections.
-   Preserve local findings. Mark superseded files and follow the project's retention rules.
-5. **Leave alone** whatever isn't architecture: commands, git, testing, deployment, style and tone rules stay where
-   they are. A file that mixes both keeps its other lines. Flag a restated or stale line there in the plan, one line
-   each, and change nothing. The one addition is `AGENTS.md` → Working methods, a table of the fastest known way to
-   do each recurring job (`methods.md`); it adds rows and rewrites nothing else.
-6. **Old ADRs are never removed.** Mark them superseded (`adr.md`).
+Inventory guidance affected by the design. Compare each relevant claim with code, configuration, tests
+and accepted decisions. Flag contradictions and explain the proposed replacement. Retain the reason for
+exceptions, user decisions, safety boundaries, local observations and unrelated rules. Preserve records
+and follow the project's retention rules. Mark superseded guidance only after the new path works.
+Update routes and check that all affected readers can reach the new instructions.

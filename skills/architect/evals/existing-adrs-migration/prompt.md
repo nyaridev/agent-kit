@@ -17,17 +17,17 @@ Folder tree:
   tests/
 
 ADRs:
-  - Move docs/decisions/0001 and 0002 into docs/adr/ with their numbers.
+  - Keep 0001 and 0002 in docs/decisions/ and extend that index.
   - 0003 CLI over a store module: supersedes 0002 (everything in todo.py). Trade-off: two files instead of one.
 
-Rules (.claude/rules/architecture/):
+Rules (.agents/rules/architecture/):
   overview.md (always): direction, module table, where new things go, how to add a command
   code-organization.md (todo/**, tests/**): 1000/1200 line limits, section order, divider style
 
 Replacements:
-  - .claude/rules/structure.md (architecture: "everything in todo.py") is removed; nothing carries over.
-  - .claude/rules/testing.md (how to run tests) stays as it is.
-  - CLAUDE.md keeps its content and gets @AGENTS.md; a new AGENTS.md gets the Architecture section.
+  - .agents/rules/structure.md (architecture: "everything in todo.py") is marked superseded in place.
+  - .agents/rules/testing.md (how to run tests) stays as it is.
+  - CONVENTIONS.md keeps its content; a new AGENTS.md gets the Architecture section.
 
 Milestones:
   M0 Baseline: tests pass before anything moves, record docs and rules, no behavior change
@@ -37,4 +37,4 @@ Milestones:
 
 Approved. No automated checks for this one, it's tiny.
 
-Input files: todo.py, tests/test_todo.py, CLAUDE.md, .claude/rules/structure.md, .claude/rules/testing.md, docs/decisions/0001-json-file-storage.md, docs/decisions/0002-single-file.md
+Input files: todo.py, tests/test_todo.py, CONVENTIONS.md, .agents/rules/structure.md, .agents/rules/testing.md, docs/decisions/0001-json-file-storage.md, docs/decisions/0002-single-file.md

@@ -18,4 +18,4 @@ mind.
   when an icon or a subtitle makes it clear.
 
 Output: one recommended label per element, plus one alternative where there's a real choice, grouped by screen or
-section. Don't offer 5–10 options for a button. Put the labels into the files only after the user approves them.
+section. Don't offer 5–10 options for a button. Put the labels into the files when the mapping and edits are authorized.
