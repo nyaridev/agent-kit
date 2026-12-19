@@ -14,7 +14,7 @@ Goal: extract its models, textures and sounds so I can study them. Maybe a full 
 Route: assets only, with an extractor in tools/ (provisional, recon confirms the archive format).
 
 Layout:
-  AGENTS.md CLAUDE.md .gitignore .claude/
+  AGENTS.md .gitignore .agents/
   docs/ (adr, findings, journal, sources.md)
   tools/ (extractor later, scripts/)
   _sdk/ _data/ _external/ (git-ignored)
@@ -22,8 +22,8 @@ Layout:
 
 M0 Scaffold:
   1. git init and .gitignore
-  2. AGENTS.md and CLAUDE.md
-  3. .claude/rules and settings.json
+  2. AGENTS.md and explicit task routing
+  3. .agents/rules and read-only source safeguards
   4. docs: README, adr/README with the tracker, 0001 scope and layout, first journal entry, sources.md
   5. copy the game into _sdk/target/1.0.3/
   6. setup.bat, so the project can be rebuilt on another machine

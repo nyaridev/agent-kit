@@ -7,13 +7,13 @@
 - Tasks, rubric and probes
 - Isolation
 - Leak audit
-- The prune rule
+- The comparison rule
 - Gate 2 report
 - Gate 3 report
 
 ## prereg.json
 
-The run folder holds `prereg.json` and everything it names. Paths are relative to the run folder; `text_files`, `drop`,
+The run folder holds `prereg.json` and everything it names. Only `repo` may refer outside the run folder among input paths. Other input files are relative to it. `text_files`, `drop`,
 `replace` keys and `protected` are relative to the repo. A path can be a folder (a whole skill).
 
 ```json
@@ -21,14 +21,14 @@ The run folder holds `prereg.json` and everything it names. Paths are relative t
   "repo": "../../code/shop",
   "base": "HEAD",
   "text_files": ["AGENTS.md", ".agents/rules/api.md", ".agents/rules/safety.md",
-                 ".agents/skills/release-notes", "docs/architecture.md"],
+                 "docs/architecture.md"],
   "protected": [".agents/rules/safety.md"],
   "protected_text": {"AGENTS.md": ["Never run migrations against the production database."]},
   "covered": ["docs/architecture.md"],
   "conditions": [
-    {"name": "C", "drop": [".agents/rules/api.md", ".agents/skills/release-notes", "docs/architecture.md"],
+    {"name": "C", "drop": [".agents/rules/api.md", "docs/architecture.md"],
      "replace": {"AGENTS.md": "conditions/minimal-AGENTS.md"}},
-    {"name": "B", "drop": [".agents/skills/release-notes"],
+    {"name": "B",
      "replace": {"AGENTS.md": "conditions/minimal-AGENTS.md"}},
     {"name": "A"}
   ],
@@ -62,7 +62,7 @@ The run folder holds `prereg.json` and everything it names. Paths are relative t
 | `text_files` | Every path under test. A condition may change only these. |
 | `protected` | Guardrails: in every condition, never dropped or replaced. |
 | `protected_text` | Guardrail lines inside a file that conditions replace, by file. `prepare` refuses a condition missing one (wrapping doesn't matter) and a file that doesn't load on its own. |
-| `covered` | On-demand files the tasks need. One never opened in any run of the largest condition is dropped. `prepare` refuses files that load on their own (root, folder and path-scoped rules): no transcript shows those read. |
+| `covered` | On-demand files the tasks need. Non-use is a coverage gap only. `prepare` refuses files that load on their own (root, folder and path-scoped rules): no transcript shows those read. |
 | `conditions` | Smallest first. `drop` removes paths; `replace` swaps a file for one in the run folder. |
 | `tasks[].prompt` | What the user would type, word for word. |
 | `tasks[].start_patch` | Applied to every copy before the base commit, the same in every condition. Must not touch `text_files`. |
@@ -106,15 +106,14 @@ The run folder holds `prereg.json` and everything it names. Paths are relative t
   `src/api/schema.ts`"). Give each judgment line under test at least one item that would show it. No item names the
   text itself: the judge never sees it. Aim for about 10 points per task, so a margin of 2 is a fifth of a task.
 - **Probes stay held out:** they live in the run folder and reach a copy only after its agent finishes. `prepare`
-  refuses a probe the agent could already see, and one that passes before the task or fails on the reference.
+  refuses an identical visible probe, a suite that already scores full points, or a reference that misses points.
 
 ## Isolation
 
 What `prepare` and `run` do, and why:
 
 - Snapshots come from `git archive` of the base commit: no history, branches or untracked files.
-- Each run gets a fresh copy in a new temp folder, away from the run folder, so an agent that looks around can't find
-  the probes or the key. The copy is a new repo with one commit whose author, date and message are the same in every
+- Each run gets a fresh copy in a new temp folder, away from the run folder, for reproducibility. Enforce access restrictions externally. The copy is a new repo with one commit whose author, date and message are the same in every
   condition, and the copy's folder name is random.
 - The run folder must sit outside the repo, so the repo's instruction files never load from a parent folder.
 - Runs go in random order, a few at a time (`--jobs`, default 1), so time of day and rate limits don't line up with a
@@ -132,36 +131,24 @@ What `prepare` and `run` do, and why:
 - **Context that differs:** tools, skills, commands and MCP servers each condition started with. Skill lists differ
   when a condition drops skills; anything else differing (an MCP server, a plugin) is a leak.
 
-## The prune rule
+## The comparison rule
 
-`score` adds up each condition's per-task medians, starts from the smallest condition and moves to a larger one only
-when it beats the best so far by at least `margin`. A tie keeps the smaller one. Then `covered` files never opened in
-any run of the largest condition go too.
+The declared positive margin applies to the sum of task medians, from smallest to largest condition.
+A larger bundle must beat the current selection by the margin. A tie favors the smaller bundle for review.
+This is a decision heuristic, not evidence that every omitted instruction is obsolete.
 
-Three replicates are noisy, so the rule leans toward less text: text stays only on a clear win. When the user wants
-more certainty, raise `replicates` in the pre-registration before the runs, never by adding runs after looking.
-`prepare` refuses a run folder that already has runs, so a changed plan always starts in a new folder.
+Use at least two replicates per task and condition. Missing, capped, ungraded or contaminated trials, changed
+transcripts, ranges wider than the margin or all-zero results cannot justify edits. Inspect adapter coverage
+even with a complete score. Keep the approved configuration, snapshot and outputs private and unchanged.
+Use a fresh folder after correcting any flaw. Do not select only favorable reruns.
 
 ## Gate 2 report
 
-1. **Conditions:** a table of name, what it holds, and its text bytes (from `prepare`).
-2. **Tasks:** one line each: where it came from, the probes (count and points) and rubric items.
-3. **Rule:** the exact sentence, with the margin.
-4. **Uncovered text:** text under test that no rubric item or probe would show, so the rule drops it. For each, the user
-   can let it go, add a task that exercises it, or keep it unjudged in every condition (out of `text_files`, or in the
-   smaller conditions' files too).
-5. **Runs:** agent runs and judge calls, the tools, permission mode and caps they use, and a rough time and cost per
-   run that the pilot will measure.
-6. **Constant context:** what loads in every condition from outside the repo.
-
-Ask for approval of the pilot and, if its cost fits, the full run.
+Show each condition, guardrails, uncovered material, prompt, probes, rubric, comparison rule and resource limits.
+Obtain approval for preparation and execution separately if only part is requested. The runner assumes reviewed
+inputs and an externally isolated environment. Never invoke setup to prove it is safe.
 
 ## Gate 3 report
 
-1. **Scorecard:** the table from `scorecard.md` (scores with ranges, text bytes, tokens, time, cost).
-2. **Verdict:** the sentence from `scorecard.md`.
-3. **Helped or hurt:** two to five lines on the rubric items and probes where conditions differ.
-4. **Never opened**, and **leaks**, each in a line or a short list.
-5. **Changes:** the files to drop or replace, and one check per recurring failure.
-
-Ask for approval before changing the repo.
+Show the actual scores, costs, limitations and evidence for each proposed edit. An unread file stays in place.
+No verdict applies changes. Ask only for supported changes, with affected paths and acceptance checks.

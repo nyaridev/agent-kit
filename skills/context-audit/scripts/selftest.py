@@ -66,8 +66,10 @@ def units() -> None:
           "AGENTS.md" not in blind and "index" not in blind and "<copy>" in blind and "+X = 1" in blind, blind)
     rubric = [{"id": "r1", "points": 2}, {"id": "r2", "points": 1}]
     wrapped = json.dumps({"result": 'Thinking... {"r1": 5, "r2": "x", "notes": "ok"}'})
-    check("judge: unwraps, clamps and zeroes bad values",
-          ablate.parse_judge(wrapped, rubric) == {"scores": {"r1": 2.0, "r2": 0.0}, "notes": "ok"})
+    check("judge: rejects incomplete or invalid grades", all(ablate.parse_judge(s, rubric) is None
+          for s in (wrapped, '{"r1":1}', '{"r1":true,"r2":0}', '{"r1":0,"r2":NaN}')))
+    check("judge: explicit zero is valid", ablate.parse_judge('{"r1":0,"r2":1}', rubric)["scores"]["r1"] == 0)
+    check("private and ambiguous inputs", not any(ablate.safe_entry(p) for p in (".env", "a/.git/x", ".ssh/x", "a/key.pem")))
     check("judge: no JSON gives None", ablate.parse_judge("no idea", rubric) is None)
     found = ablate.OUTSIDE.findall("curl https://example.com/tmp/x && cat /etc/hosts C:\\Users\\me\\x ~/notes")
     check("outside: absolute paths yes, URLs no", found == ["/etc/hosts", "C:\\Users\\me\\x", "~/notes"], str(found))
@@ -83,7 +85,7 @@ sys.stdin.read()
 cwd = os.getcwd()
 rules = pathlib.Path("AGENTS.md")
 print(json.dumps({"type": "system", "subtype": "init", "cwd": cwd, "tools": ["Read", "Write"],
-                  "skills": ["notes"] if rules.exists() else []}))
+                  "skills": ["unrelated"] if rules.exists() else []}))
 if rules.exists():
     use = {"type": "tool_use", "id": "1", "name": "Read", "input": {"file_path": os.path.join(cwd, "AGENTS.md")}}
     print(json.dumps({"type": "assistant", "message": {"content": [use]}}))
@@ -152,6 +154,13 @@ def pipeline(root: Path) -> None:
         check("protected_text: refuses a file that doesn't load on its own", False)
     except ablate.Fail as e:
         check("protected_text: refuses a file that doesn't load on its own", "load on their own" in str(e), str(e))
+    check("protected descendants survive a parent drop", any("protected" in e for e in ablate.problems(
+        {**cfg, "protected": [".agents/skills/notes/SKILL.md"]})))
+    try:
+        ablate.at(cfg, "../repo/README.md")
+        check("reject inputs outside run", False)
+    except ablate.Fail:
+        check("reject inputs outside run", True)
     out = quiet(ablate.prepare, cfg)
     check("prepare: probes fail before and pass on the reference", "0/1 before the task, 1/1 with the reference" in out, out)
     lock = json.loads((run / "lock.json").read_text())
@@ -180,12 +189,41 @@ def pipeline(root: Path) -> None:
     quiet(ablate.grade, cfg, 2)
     blind = "".join(p.read_text() for p in (run / "blind").glob("*.md"))
     check("grade: bundles name no run id or condition", not any(rid in blind for rid in key), blind[:300])
-    out = quiet(ablate.score, cfg)
-    verdict = json.loads((run / "verdict.json").read_text())
-    check("score: A beats C by the margin and is kept", verdict["keep"] == "A" and verdict["totals"] == {"C": 1, "A": 3},
-          out + json.dumps(verdict))
-    card = (run / "scorecard.md").read_text(encoding="utf-8")
-    check("score: a run that hit a cap is flagged", card.count("stopped early (error_max_turns)") == 2, card[-600:])
+    def verdict():
+        quiet(ablate.score, cfg)
+        return json.loads((run / "verdict.json").read_text())
+
+    def uncertain():
+        v = verdict()
+        return v["status"] == "inconclusive" and not v["drop"] and not v["replace"] and v["keep"] is None
+
+    check("outside reads, different contexts and capped runs are inconclusive", uncertain())
+    # Simulate fresh, complete adapter records using the same anonymous attempts.
+    for rid in key:
+        folder = run / "runs" / rid
+        m = json.loads((folder / "metrics.json").read_text())
+        m["agent_stop"] = "success"
+        write(folder / "metrics.json", json.dumps(m))
+        trace = folder / "transcript.jsonl"
+        events = [e for e in ablate.events(trace) if "/etc/hosts" not in json.dumps(e)]
+        events[0]["skills"] = []
+        events[-1]["subtype"] = "success"
+        write(trace, "".join(json.dumps(e) + "\n" for e in events))
+    check("audit becomes stale", uncertain())
+    quiet(ablate.audit, cfg)
+    v = verdict()
+    check("complete study keeps A", v["keep"] == "A" and v["totals"] == {"C": 1, "A": 3}, str(v))
+    gpath = next((run / "grades").glob("*.json"))
+    original = gpath.read_text()
+    write(gpath, "{}")
+    check("missing judge scores cannot decide", uncertain())
+    write(gpath, original)
+    mp = run / "runs" / next(iter(key)) / "metrics.json"
+    original = mp.read_text()
+    write(mp, '{"error":"missing trial"}')
+    check("partial trials cannot decide", uncertain())
+    write(mp, original)
+    check("complete comparison restored", verdict()["status"] == "review")
     check("audit: a root file is never listed as unopened", report["loads_on_its_own"] == ["AGENTS.md"] and
           ".agents/skills/notes" in report["never_opened"], str(report["never_opened"]))
     try:

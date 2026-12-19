@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Require evidence before trimming instructions. Add focused local reviews and strict source checks.
 - Add `project-audit` for read-only integrity reviews and repairs in approved milestones.
 - Use portable rules in architect, reverse-engineer and naming. Keep simple naming requests short.
 - Include shared knowledge in context-audit and require explicit isolation for trials. Preserve earlier runs.

@@ -14,7 +14,7 @@ Decisions in `docs/adr/` (start with `docs/adr/README.md`), facts in `docs/findi
 
 | Folder | What | Rules |
 |---|---|---|
-| `docs/` | ADRs, findings, journal, sources | `.claude/rules/research.md` |
-| `tools/` | our own tools | `.claude/rules/code.md` |
+| `docs/` | ADRs, findings, journal, sources | `.agents/rules/research.md` |
+| `tools/` | our own tools | `.agents/rules/code.md` |
 | `game/` | later: shaped by the route | |
-| `_sdk/`, `_data/`, `_external/` | git-ignored | `.claude/rules/boundaries.md` |
+| `_sdk/`, `_data/`, `_external/` | git-ignored | `.agents/rules/boundaries.md` |

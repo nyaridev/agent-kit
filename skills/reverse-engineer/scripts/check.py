@@ -5,8 +5,8 @@ here when the same mistake comes up twice. Run it with check.bat, or `python too
 """
 
 # ── Imports ──────────────────────────────────
+import argparse
 import hashlib
-import json
 import re
 import subprocess
 import sys
@@ -104,18 +104,28 @@ def _matches(path, globs):
     return any(_glob_regex(g).match(path) for g in globs)
 
 
-def _sha256(root, rel, cache):
-    """The file's SHA-256, hashed again only when its size or time changed since the cached one."""
-    # shortcut: an edit that keeps the size and the time slips through; delete _sdk/.target-hashes.json to rehash all
-    stat = (root / rel).stat()
-    stamp = [stat.st_size, stat.st_mtime_ns]
-    if cache.get(rel, [])[:2] != stamp:
-        digest = hashlib.sha256()
-        with (root / rel).open("rb") as f:
-            for block in iter(lambda: f.read(1 << 20), b""):
-                digest.update(block)
-        cache[rel] = stamp + [digest.hexdigest()]
-    return cache[rel][2]
+def _source(root, rel):
+    path = root
+    for part in rel.split("/"):
+        if (not part or part.endswith((".", " ")) or "\\" in part or ":" in part
+                or part.casefold() in {".git", ".ssh", ".aws"} or part.casefold().startswith(".env")):
+            raise ValueError("invalid input path")
+        path /= part
+        try:
+            meta = path.lstat()
+        except FileNotFoundError:
+            continue
+        if path.is_symlink() or getattr(meta, "st_file_attributes", 0) & 1024:
+            raise ValueError("linked input")
+    return path
+
+
+def _sha256(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def _is_comment(line):
@@ -128,7 +138,7 @@ def _frontmatter(text):
 
 
 def _rule_globs(text):
-    """The paths: globs of a rule file, or None when it has none (it loads in every session)."""
+    """The paths: globs of a rule file, or None when it has none (route through AGENTS.md)."""
     lines = _frontmatter(text)[0].splitlines()
     for i, line in enumerate(lines):
         if not line.startswith("paths:"):
@@ -276,24 +286,20 @@ def check_target(pr):
     fails, warns = [], []
     rows = HASH_ROW.findall(pr.text(SOURCES)) if SOURCES in pr.files else []
     recorded = {"/".join(path.split("/")[:3]) for path, _ in rows}
-    for folder in sorted((pr.root / "_sdk" / "target").glob("*")):
+    for folder in sorted(_source(pr.root, "_sdk/target").glob("*")):
         rel = folder.relative_to(pr.root).as_posix()
-        if folder.is_dir() and rel not in recorded:
+        if _source(pr.root, rel).is_dir() and rel not in recorded:
             fails.append((rel, f"has no SHA-256 rows in {SOURCES}. Add its main files to the target table."))
-    cache_file = pr.root / "_sdk" / ".target-hashes.json"
-    try:
-        cache = json.loads(cache_file.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        cache = {}
-    before = json.dumps(cache, sort_keys=True)
+    checked = {}
     for rel, expected in rows:
-        if not (pr.root / rel).is_file():
-            warns.append((rel, "isn't here. Copy your own install there (setup.bat says how) before running it."))
-        elif _sha256(pr.root, rel, cache) != expected.lower():
-            fails.append((rel, f"differs from the build in {SOURCES}, which the findings were made on. Copy that "
-                               "build, or record this one as a new version."))
-    if json.dumps(cache, sort_keys=True) != before:
-        cache_file.write_text(json.dumps(cache), encoding="utf-8")
+        path = _source(pr.root, rel)
+        if not path.is_file():
+            warns.append((rel, "missing source. Supply the recorded version before relying on it."))
+            continue
+        if rel not in checked:
+            checked[rel] = _sha256(path)
+        if checked[rel] != expected.lower():
+            fails.append((rel, f"differs from the build in {SOURCES}. Verify provenance and use the recorded version."))
     return fails, warns
 
 
@@ -347,7 +353,8 @@ def check_data_sources(pr):
     for f in pr.files:
         if not _matches(f, DATA_DIRS):
             continue
-        head = (pr.root / f).read_bytes()[:2048]
+        with _source(pr.root, f).open("rb") as source:
+            head = source.read(2048)
         if b"\0" in head and _matches(f, CAPTURES):
             fails.append((f, "is binary. Write a test's packets as hex text, with the published log's URL and date at "
                              "the top."))
@@ -375,12 +382,23 @@ CHECKS = (
 def run(root):
     """Runs every check on the project at root; returns (failures, warnings) as 'check: path: message' lines."""
     pr = Project(root)
+    try:
+        for path in pr.files:
+            _source(pr.root, path)
+        _source(pr.root, "_sdk/tools")
+        _source(pr.root, "_external")
+    except (OSError, ValueError) as error:
+        return [f"source: review unsafe or inaccessible path ({error})"], []
     fails, warns, allowed = [], [], set()
     for name, check in CHECKS:
-        failed, warned = check(pr)
+        try:
+            failed, warned = check(pr)
+        except (OSError, ValueError) as error:
+            fails.append(f"{name}: unable to verify inputs ({error})")
+            continue
         for path, message in failed:
             key = f"{name}:{path}"
-            if key in ALLOWLIST:
+            if key in ALLOWLIST and name not in ("target", "outside-git"):
                 allowed.add(key)
             else:
                 fails.append(f"{name}: {path}: {message}")
@@ -391,8 +409,17 @@ def run(root):
 # ── Entry point ──────────────────────────────
 def main(argv):
     sys.stdout.reconfigure(errors="replace")
-    root = Path(argv[1]) if len(argv) > 1 else Path(__file__).resolve().parents[2]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("root", nargs="?", type=Path, default=Path(__file__).resolve().parents[2])
+    parser.add_argument("--require-target", action="store_true")
+    args = parser.parse_args(argv[1:])
+    root = args.root
     fails, warns = run(root)
+    if args.require_target and not fails:
+        source = _source(root, SOURCES)
+        if not source.is_file() or not HASH_ROW.search(source.read_text(encoding="utf-8")):
+            fails.append("target: supply the recorded target hashes")
+        fails.extend(line for line in warns if line.startswith("target:"))
     for line in fails:
         print("FAIL", line)
     for line in warns:

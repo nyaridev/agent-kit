@@ -19,7 +19,7 @@ done checks.
 | agent-text | a path in `AGENTS.md` or `.agents/rules/` doesn't exist, or a `paths:` glob matches no file; placeholders (`<part>`), globs and git-ignored paths are skipped | rules that drift from the project |
 | budget | the always-loaded text (`AGENTS.md`, rules without `paths:`) is over `ALWAYS_LOADED_BUDGET` non-blank lines, or a rule with `paths:` is over `PATH_RULE_BUDGET`; `boundaries.md` is a guardrail and stays whole | rules that grow |
 | outside-git | git tracks a file in `_sdk/`, `_data/` or `_external/`, or a repo in `_external/` or a program in `_sdk/tools/` has no line in `setup.bat` or a launcher | "git status shows nothing from…", "setup.bat covers it" |
-| target | a file in `docs/sources.md`'s target table (`_sdk/target/<version>/<file>`, SHA-256) differs from its hash, or a folder in `_sdk/target/` has no rows; warns when a listed file isn't copied yet. Hashes are cached in `_sdk/.target-hashes.json` by size and time | "check your copy against the hashes" |
+| target | a file in `docs/sources.md`'s target table (`_sdk/target/<version>/<file>`, SHA-256) differs from its hash, or a folder in `_sdk/target/` has no rows; warns when a listed file isn't copied yet. Hashes are streamed once per file per check. Use `--require-target` before consuming the target so missing inputs fail | "check your copy against the hashes" |
 | launchers | a root `.bat` or `.cmd` isn't ASCII with CRLF line endings (a `.sh` has CR), a launcher has no row in `AGENTS.md`, or `AGENTS.md` names one that doesn't exist | "launchers are ASCII with CRLF" |
 | machine-paths | code or a launcher holds an uppercase drive letter (`D:/`) or a home folder (`/home/<name>`) | "never a path on one machine" |
 | decompiled | code in `game/` or `app/` (`CLEAN_DIRS`) holds a name a decompiler made up (`FUN_00401000`, `sub_401000`, `param_1`, `local_1c`, `undefined4`) | "write it, don't paste it" |
@@ -34,12 +34,12 @@ Every failure names the file, the limit and the fix, so the rules don't have to:
 @echo off
 rem Runs every project check in one process: each failure with its fix, then one summary line.
 rem Needs Python 3.8 or later. Exits with 1 when a check fails, so agents and hooks can rely on it.
-cd /d "%~dp0"
-where python >nul 2>nul || (echo Python 3.8 or later is required: https://www.python.org & pause & exit /b 1)
-python tools\scripts\check.py || (pause & exit /b 1)
+cd /d "%~dp0" || exit /b 1
+where python >nul 2>nul || (echo Python 3.8 or later is required: https://www.python.org & exit /b 1)
+python tools\scripts\check.py || exit /b 1
 ```
 
-1. Run `python <skill>/scripts/selftest.py` once. It proves every check on a scratch project in a few seconds.
+1. Run `python <skill>/scripts/selftest.py` once. It proves every check on a scratch project in one invocation.
 2. Copy `<skill>/scripts/check.py` to `tools/scripts/check.py`, and write `check.bat` (ASCII, CRLF) as above.
 3. Set `ALWAYS_LOADED_BUDGET` to about 20 lines above what M0 wrote. A later milestone that would pass it moves text
    into a rule with `paths:` or an ADR instead of raising it.
@@ -61,13 +61,13 @@ The project owns its copy: it changes the config and adds checks there, and the 
 - **A mistake that came up twice** (in a review, a failing run, the user's correction) gets a new check function in
   `CHECKS`, not another line in the rules.
 
-Prove every addition: plant a mistake it should catch (a forbidden import, a file without dividers), run `check.bat`,
+Use an isolated fixture for each new check. Plant a mistake it should catch (a forbidden import, a file without dividers), run `check.bat`,
 see it fail naming the file and the fix, remove the plant, and run it again. Report it in one line: "planted
 `use crate::world` in `protocol/`: failed with `<message>`".
 
 ## Existing projects
 
-A project from before the checks gets them as the first steps of its next milestone. What already breaks a check goes
+Adopt only checks agreed for the existing project. Keep its structure and conventions. What already breaks a check goes
 in `ALLOWLIST`, each entry naming the milestone that fixes it: `"size:tools/extract/main.py": "1381 lines, split in
 M5"`. The list only shrinks: the check fails on an entry that passes now, so the milestone that fixes it removes it,
 and no entry is added later.

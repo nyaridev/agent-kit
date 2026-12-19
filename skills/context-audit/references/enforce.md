@@ -29,21 +29,13 @@ more code than it costs.
 - A failure says what to do: "src/ui/Button.tsx imports src/db: go through src/api", never "rule 14 failed". The
   message replaces the prose, so it has to carry the instruction.
 
-## Prove it bites
+## Test and revise
 
-For every new check:
+Use a private fixture that reproduces the defect and a control that should pass. Confirm each failure
+names the corrective action. Keep original files intact during the negative test.
 
-1. Plant the smallest violation in a real file.
-2. Run the check command: it must fail, and the message must name the fix.
-3. Revert the plant and run it again: it must pass.
-
-Report each as "bites: planted X, failed with Y".
-
-## Then delete the prose
-
-- Grep every agent-facing file for the rule's key words, and remove every copy.
-- Don't leave "this is enforced by X" behind: the failing check says it when it matters.
-- Remove restated and stale claims in the same pass.
+Review all copies within scope. Revise approved claims only where the check covers the same behavior.
+Retain guidance for exceptions, reasoning, permissions and recovery. Flag other owners’ copies.
 
 ## Shrink the root
 

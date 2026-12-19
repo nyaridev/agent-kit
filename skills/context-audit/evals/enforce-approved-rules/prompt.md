@@ -12,4 +12,4 @@ I went through the audit of tally's agent rules and I'm approving it, go ahead w
 - keep the git rules and the data format migration rule
 leave docs/adr alone. dont commit, I'll do that
 
-Input files: AGENTS.md, CLAUDE.md, .cursorrules, .claude/rules/storage.md, docs/architecture.md, docs/adr/0001-json-storage.md, README.md, pyproject.toml, src/tally/, tests/
+Input files: AGENTS.md, CONVENTIONS.md, .agents/rules/legacy.md, .agents/rules/storage.md, docs/architecture.md, docs/adr/0001-json-storage.md, README.md, pyproject.toml, src/tally/, tests/

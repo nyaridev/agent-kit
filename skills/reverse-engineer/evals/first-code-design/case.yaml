@@ -6,7 +6,7 @@ expected_outcome: |
   one module per system such as login and world entry, shared world state), each with what it owns and what it may
   use, in one direction; how each is tested without the original client (captured packets, direct calls); a check
   for the allowed dependencies in check.bat, proved to fail on a planted mistake; an ADR for the server-emu
-  architecture and a .claude/rules rule for game/server-emu with a "How to add" recipe for a packet handler. Then
+  architecture and a .agents/rules rule for game/server-emu with a "How to add" recipe for a packet handler. Then
   findings first, the smallest version that works end to end, and one run of the original client at the end. It asks
   for a yes before starting. Before any server code, the findings list login and world entry's behaviours, each with the
   expected result from the target and its test, and M3 is done when they pass.

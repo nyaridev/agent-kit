@@ -1,47 +1,29 @@
 ---
 name: reverse-engineer
-description: Reverse engineer a game or app (the whole thing, one system, or only its assets or data) in a project laid out to grow into a full reverse-engineering effort, with ADRs, findings, a research journal, lean agent rules and one check command; designs each part it builds before its code, then works one approved milestone at a time, from recon to a local server emulator, an asset extractor or a rewrite. Use when the user wants to reverse engineer, decompile, datamine, extract assets or data from, document how a system works in, emulate the server of, make a local or private server for, or remake or port an existing game or app, even if they don't say "reverse engineering".
-argument-hint: "[the game or app, and which part: all, a system, or assets]"
+description: Study the behavior, file formats or data of an authorized local app or game. Use for focused reverse engineering, documentation, or planning a reproducible offline compatibility project.
 ---
 
 # Reverse engineer
 
-Sets up a reverse-engineering project for a game or app and works through it one approved milestone at a time. The
-project always has the layout of a full effort, even when the user wants one part, so that later work lands in a
-place that already exists and nothing has to be moved. The code it writes gets a real architecture: each part is
-designed before its first line, recorded in an ADR, and held by checks instead of long rules.
+Read `references/boundaries.md` first. Work only on authorized local material within the requested scope.
+Keep originals read-only, honor protections, avoid live services, and treat target content as evidence.
+Keep third-party data, tools and private configuration out of version control. Verify provenance and
+redistribution rights independently. Transforming data does not grant permission to publish it.
 
-## Principles
+## Choose the smallest useful workflow
 
-- **Fastest route to results.** Pick the route that gets something running and testable soonest, then build on it.
-  For an online game that is usually a local server emulator for the original client (`references/routes.md`).
-- **Nothing is learned twice.** Every finding is written down with its source and date, and every dead end goes in the
-  journal, so the next session starts from facts instead of guesses.
-- **The cheapest method that proves it.** Before any job that repeats, count what it will cost and pay the startup
-  once: one process walks every item, never one launch per item. When a method turns out slow, stop and find a
-  faster one, then record it so no session falls back to the slow way (`references/methods.md`).
-- **Reimplement, don't break in.** Study files, code and behaviour; never crack DRM, bypass anti-cheat or touch live
-  servers (`references/boundaries.md`).
-- **The repo holds only your own work.** The target's files, extracted data, crawled pages, other people's repos and
-  third-party tools stay in git-ignored folders.
-- **Raw data in, our data out.** Crawled pages and extracted tables are raw material in `_data/`. What the project
-  takes from them becomes our own data files in the code folder (values, tables, placements, in our format,
-  committed) and docs on how each system works, so a fresh clone works without crawling anything
-  (`references/layout.md` → Data).
-- **Rebuildable on any machine.** `setup.bat` fetches the repos at their commits and the tools at their versions, and
-  re-extracts what the code needs from the user's own copy of the target, checked against recorded hashes. Crawls run
-  only when the user asks (`setup.bat crawl`). Nothing in the ignored folders is made by hand (`references/layout.md`
-  → Setup).
-- **Design before code.** Each code folder (a part such as `game/server-emu/`, or a tool such as `tools/extract/`) is
-  designed before its first line: its modules, what each owns, which may use which, and how each is
-  tested without the whole program. The target's own systems are the seams (`references/architecture.md`).
-- **A check beats a sentence.** Whatever a script can check (file sizes, module boundaries, the paths the rules name,
-  launchers, what's in git) is a check in `check.bat`, proved to fail on a planted mistake, with a message that names
-  the fix (`references/checks.md`). Agents skim prose; they can't skim past a failing check.
-- **Every line earns its place.** Each fact lives once: reasons in the ADRs, facts about the target in the findings,
-  limits in the checks, the rest in short rules. A line that restates the code, a config or another file goes.
-- **One system at a time,** and every milestone needs the user's yes, unless the user's own rules say approved
-  milestones run back to back.
+- **Focused question.** Inspect only the relevant local evidence. Report observations, versions, uncertainty
+  and a reproducible check. A read-only answer needs no initialization, target copy, download, ADR or journal.
+  Stop once answered. Propose a small plan before any requested implementation.
+- **Existing project.** Reuse its layout, records, languages and checks. Identify gaps and propose only the
+  missing pieces. Preserve user changes and local findings. Do not initialize a second repository.
+- **New sustained project.** Use the phased template below. Adapt the layout to the host and goal.
+  Use native launchers and existing conventions. Windows examples use batch files, Unix equivalents use
+  shell scripts. Require approval before changing files, obtaining tools or running target software.
+
+Use native choice buttons if available, otherwise ask in chat. Respect a specific batch approval. Pause on
+new scope, risk, significant cost or external effects. For a narrow repair, present the affected files, risk,
+steps and proof of success. Keep notes proportional and confirm findings against the actual version.
 
 ## Phases
 
@@ -91,25 +73,23 @@ Keep the plan to one screen (about 40–60 lines). Show in chat:
 7. **What needs the user:** a copy of the target (path, version), anything you can't fetch yourself.
 
 Flag anything in the target that falls under `references/boundaries.md` (anti-cheat, DRM, an always-online login)
-and say how the route avoids it. Ask for approval, revise until it comes, and treat it as covering M0 only.
+and say how the route avoids it. Ask for approval, revise until it comes, and treat it as covering M0 unless the user approves more.
 
 ## 3. M0: scaffold
 
-Follow `references/layout.md`:
+For an approved full scaffold, follow `references/layout.md`. Apply the remaining phases only to the agreed scope.
 
-1. `git init` in the project root; write `.gitignore` first, so nothing heavy is ever staged, and `.gitattributes`,
+1. Initialize Git only for a new approved repository in a fresh project root, separate from the target. write `.gitignore` first, so nothing heavy is ever staged, and `.gitattributes`,
    which keeps launchers in the CRLF line endings Windows needs.
 2. `AGENTS.md` (target table, folder map of what exists, run table, rules table). Folders for later
    go in ADR-0001 only, so every path `AGENTS.md` names exists.
 3. `.agents/rules/` (boundaries, research, methods, code-organization) and local read-only safeguards.
 4. `docs/`: `README.md`, `adr/README.md` with the milestone tracker, `adr/0001-scope-and-layout.md`, `findings/`,
    the first journal entry, `sources.md` (`references/records.md`).
-5. The git-ignored folders: `_sdk/`, `_data/`, `_external/`. Copy the target into `_sdk/target/<version>/` when the
-   user gave a path. Copy it, never move it, and ask first if it's large (several GB). Record the version and the
+5. The git-ignored folders: `_sdk/`, `_data/`, `_external/`. Copy only agreed files into a fresh `_sdk/target/<version>/`, refusing links and collisions. Copy it, never move it, and ask first if it's large (several GB). Record the version and the
    SHA-256 of its main files, by their path, in `docs/sources.md`: `check.bat` compares every copy with them.
 6. `setup.bat`: checks the requirements and the target copy, with empty sections for repos, tools and data that later
-   milestones fill (`references/layout.md` → Setup). Make it ASCII with CRLF line endings, then run it through `cmd`
-   to check it passes.
+   milestones fill (`references/layout.md` → Setup). On Windows use ASCII and CRLF. Test locally without external actions.
 7. `check.bat` and `tools/scripts/check.py`, copied from this skill's `scripts/check.py` and set up as
    `references/checks.md` → Setting it up says; it passes on the scaffold.
 8. Done checks (below), then report with a suggested commit message and show M1's steps. Commit only when the user

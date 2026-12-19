@@ -1,8 +1,7 @@
 # Project layout
 
-Every reverse-engineering project gets the same shape, whatever part the user wants first. Folders for later parts
-are listed in ADR-0001 only and created by the milestone that first needs them, which also gives them their row in
-`AGENTS.md`, so every path the rules name exists.
+Use this example for a new, sustained project. Adapt to existing conventions and add folders only
+as they are needed. Keep future paths in a plan, outside the active task map.
 
 ```
 <project>/                     one git repo
@@ -190,65 +189,36 @@ Rules:
 - Crawls run only with `setup.bat crawl` or their own launchers: what the project uses from them is already in its
   data files and docs, sites change, and fetching them again on every machine is impolite. A site may have changed
   since, so a new crawl can differ; the crawl date in `docs/sources.md` says which one the data files came from.
-- `setup.bat` is safe to run again: it skips whatever is already there.
+- Validate prerequisites on every run. Skip a component only after checking its recorded identity,
+  version and content. Treat partial installs, mismatched versions and interrupted downloads as failures.
+  Preserve existing files. Stage any approved downloads separately and verify against trusted release
+  records before unpacking. Never execute an unreviewed installer.
+- Generate only the approved steps. Each child command must propagate failure through the outer launcher.
+  Require the recorded target when a step depends on it. Run the source check before consuming it.
+  For an existing checkout, check its origin, expected commit and local edits before using it.
+  On macOS or Linux use the same contract with a native script and explicit exit checks.
 
 ```bat
 @echo off
-rem Rebuilds everything git doesn't hold, after a fresh clone or on a new machine: _external\ (other people's repos at
-rem the commits we used), _sdk\tools\ (third-party programs), then _sdk\patched\ and _data\extracted\ (made by our
-rem scripts from your copy). "setup.bat crawl" also re-crawls the sites; the data files in git don't need it.
-rem Safe to run again: it skips what is already there. Needs git; curl and tar come with Windows 10 and later.
+rem Verify local prerequisites before running approved setup steps.
 setlocal
-cd /d "%~dp0"
-where git >nul 2>nul || (echo git is required: https://git-scm.com & pause & exit /b 1)
-
-rem -- The target: your own copy, never downloaded; check.bat compares it with the hashes in docs\sources.md --
+cd /d "%~dp0" || exit /b 1
+where git >nul 2>nul || (echo Git is required & exit /b 1)
+where python >nul 2>nul || (echo Python is required & exit /b 1)
 if not exist "_sdk\target\<version>\<main file>" (
-  echo Copy your install of <target> <version> into _sdk\target\<version>\ and run this again.
-  pause & exit /b 1
+  echo Supply the recorded target version before setup.
+  exit /b 1
 )
-
-rem -- Requirements for our code --
-rem where cargo >nul 2>nul || (echo Rust is required: https://rustup.rs & pause & exit /b 1)
-
-rem -- Repos in _external\: URL, folder, commit --
-rem call :repo https://github.com/<owner>/<repo> <owner>\<repo> <commit>
-
-rem -- Tools in _sdk\tools\: folder, versioned download URL of a .zip --
-rem call :tool <tool> https://<versioned release URL>.zip
-
-rem -- Local settings from their examples --
-rem if not exist game\server-emu\config.toml copy game\server-emu\config.example.toml game\server-emu\config.toml
-
-rem -- Made by our scripts from your copy --
-rem call "%~dp0extract_all.bat"
-
-rem -- Crawls: only with "setup.bat crawl" --
-if /i "%~1"=="crawl" (
-  rem call "%~dp0crawl_wiki.bat"
-  echo Crawls done.
-)
-
+python tools\scripts\check.py --require-target || exit /b 1
+rem Add only reviewed steps here, each with its own failure exit.
+rem Example: call "%~dp0extract_all.bat" || exit /b 1
 echo Setup done.
-pause
-exit /b 0
-
-:repo
-if exist "_external\%~2\.git" exit /b 0
-git clone --quiet %1 "_external\%~2" && git -C "_external\%~2" checkout --quiet %3 || echo FAILED: %1
-exit /b 0
-
-:tool
-if exist "_sdk\tools\%~1" exit /b 0
-if not exist "_sdk\tools" mkdir "_sdk\tools"
-curl -L --fail -s -o "_sdk\tools\%~1.zip" %2 && mkdir "_sdk\tools\%~1" && tar -xf "_sdk\tools\%~1.zip" -C "_sdk\tools\%~1" || echo FAILED: %1
-if exist "_sdk\tools\%~1.zip" del "_sdk\tools\%~1.zip"
 exit /b 0
 ```
 
-M0 writes it with the sections commented out; each milestone that adds a repo, tool, script or settings file adds its
-line in the same step. A tool with no direct download (an installer, a licence) gets an `echo` that says what to
-install by hand and where. On macOS or Linux, write `setup.sh` with the same sections.
+Replace both placeholders with the actual safe relative components. For a scaffold with no target yet,
+omit the existence check and use the ordinary check command. Make optional components explicit.
+Test missing inputs, a child command returning failure, a valid setup and a second run in disposable copies.
 
 ## Launchers
 
@@ -260,16 +230,16 @@ it the same way. Name it after what it does: `run_<thing>.bat`, `extract_<what>.
 @echo off
 rem Starts the local server emulator and the original client from _sdk\target\<version>.
 rem The client connects to 127.0.0.1 only. Closing this window stops the server.
-cd /d "%~dp0game\server-emu"
-where cargo >nul 2>nul || (echo Rust is required: https://rustup.rs & pause & exit /b 1)
-cargo run -- --client "%~dp0_sdk\target\<version>" || pause
+cd /d "%~dp0game\server-emu" || exit /b 1
+where cargo >nul 2>nul || (echo Rust is required: https://rustup.rs & exit /b 1)
+cargo run -- --client "%~dp0_sdk\target\<version>" || exit /b 1
 ```
 
 - The `rem` lines say what it does, what it needs and how to stop it.
 - It changes to its own folder first (`%~dp0`), so it works from anywhere, and calls another launcher by its full
   path (`call "%~dp0extract_all.bat"`): a bare name fails where the shell doesn't search the current folder.
 - It checks its requirements and says how to install what's missing.
-- It pauses on failure so the error stays readable.
+- It reports failures and returns a nonzero exit code without waiting for input.
 - It is plain ASCII with CRLF line endings: no box-drawing characters, dashes or other non-ASCII text, which `cmd`
   misreads. `.gitattributes` keeps clones in CRLF, but a file you just wrote is LF until you convert it, for example
   with `python -c "import sys; p=sys.argv[1]; d=open(p,'rb').read().replace(b'\r\n',b'\n'); open(p,'wb').write(d.replace(b'\n',b'\r\n'))" setup.bat`.

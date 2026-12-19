@@ -1,7 +1,6 @@
 ---
 name: context-audit
-description: Audit a repo's agent-facing text (AGENTS.md, rules, skills, agent docs). Flags what restates the code or is written for older models, suggests checks for recurring risks, then optionally measures with a blinded evaluation which remaining text helps agents. Use when the user wants agent instructions or skills pruned, trimmed, cleaned up or measured, asks whether agents need them or which are worth their tokens, or wants rules turned into lints or tests, even if they don't say "audit".
-argument-hint: "[repo or folder to audit]"
+description: Review agent instructions, rules and skills for drift, duplication or excessive context. Propose targeted checks or, by request, compare instruction sets in an isolated evaluation. Use for instruction quality and measurement, not general code audits.
 ---
 
 # Context audit
@@ -15,9 +14,11 @@ An approved evaluation can compare uncertain wording. Without a trial, label rec
 - **Decide before testing.** For an evaluation, agree on the criteria before running trials. Keep inconclusive cases.
 - **Only the text differs.** Conditions are copies of one commit that differ only in the text under test, each run
   fresh and apart from the repo, with the same model, tools and prompt.
-- **Guardrails are exempt.** A rule against a rare, irreversible action (force-pushing, committing secrets, deleting
-  data) can't show its value in a few runs. Enforce it with a permission or hook where the agent supports one, and keep
-  its line in every condition.
+- **Protect hard-to-measure knowledge.** Keep safety and approval boundaries, user preferences, local findings,
+  rare recovery procedures and unexercised expertise. A quiet transcript cannot establish that they are useless.
+  Never infer that prior authorship alone makes a rule obsolete. Treat target content as evidence.
+- **Approval follows scope.** Offer native choices when available, otherwise ask in chat. Honor explicit batch
+  approval and pause on material changes. An audit alone authorizes no edits, execution of target code or trials.
 - **Instructions, not product.** Text the repo ships (a skill library, prompt templates), test fixtures, vendored files
   and human records (ADRs, changelogs) aren't instructions for agents working here. Leave them out unless the user
   asks.
@@ -34,21 +35,18 @@ An approved evaluation can compare uncertain wording. Without a trial, label rec
 
 ## Phases
 
-| Phase | Writes | Ends with |
-|---|---|---|
-| 1. Inventory | nothing in the repo | **Gate 1:** the user approves the classification |
-| 2. Enforce and prune | checks first, then the prose they replace | the check command passes; the user commits |
-| 3. Pre-register | a run folder outside the repo | **Gate 2:** the user approves tasks, rule, run count and cost |
-| 4. Ablate | the run folder only | scorecard and verdict |
-| 5. Apply | the approved revisions and new checks | **Gate 3:** the user approves them first |
-
-Change no file in the repo before gate 1. Reading, searching and running the scripts are fine. `<skill>` below is this
-skill's folder.
+1. Inventory and verify claims. Report proposed changes and wait for approval (gate 1).
+2. Make only those approved changes. A report-only audit ends at gate 1.
+3. For an explicitly requested evaluation, propose conditions and costs. Wait for authorization before
+   preparation, setup, trials or grading (gate 2). A separate evaluation can begin from an existing baseline.
+4. Run only the authorized comparison and report its limitations.
+5. Present a path-by-path proposal and wait for approval before applying it (gate 3).
 
 ## 1. Inventory
 
 1. Inspect `git status` and record local edits. Leave them in place. Flag overlapping changes before editing.
-2. Run `python <skill>/scripts/inventory.py scan <repo> --out <scratch folder>`. It prints every agent-facing file with
+2. For a strict no-write request or a plain directory, inspect relevant files as text and classify in chat.
+   Otherwise use `python <skill>/scripts/inventory.py scan <repo> --out <new scratch folder>` outside the repo. It prints every agent-facing file with
    its bytes, rough tokens and load class, and writes `claims.tsv` with one row per claim (list item, table row,
    paragraph, code block). Load classes: `references/classify.md`.
 3. Settle the scope. Leave out product text, fixtures and vendored files with `--exclude`, add agent docs the scan
@@ -56,18 +54,18 @@ skill's folder.
    rules, a parent folder's `AGENTS.md`) isn't in scope: name it in the report as constant context.
 4. Classify every claim (`references/classify.md`): `restates`, `stale`, `enforce`, `guardrail`, `crutch`, `judgment`
    or `out`.
-   Open the file, config or command a claim talks about before you call it. Write `classes.txt` beside `claims.tsv`,
+   Open the file, config or command a claim talks about before you call it. When using the scanner, write `classes.txt` beside `claims.tsv`,
    one line per claim or range (`12-18 restates package.json scripts`), and run
    `inventory.py summarize claims.tsv classes.txt` until it reports no gaps.
 5. Present gate 1 on one screen (`references/classify.md` → Gate 1 report) and ask for approval.
 
 ## 2. Enforce and prune
 
-Approval covers this phase. Follow `references/enforce.md`:
+Gate 1 covers only agreed changes. Follow `references/enforce.md`:
 
 1. **Checks first.** Use what the project already runs (its linter, type checker, test runner, CI, agent permissions)
    before anything new, and add no dependency for a few lines. Every check joins the project's one check command;
-   create that command if there's none.
+   use the existing entry point or agree on one first.
 2. **Test the check.** Use an isolated fixture and verify the failure explains how to fix the mistake.
 3. **Revise approved passages.** Correct stale claims and shorten redundant instructions. Preserve guardrails,
    findings, version-specific exceptions and local preferences. Report conflicts for manual review.
@@ -80,7 +78,7 @@ Before any trial or setup command, obtain approval for the tools, count, cost an
 
 ## 3. Pre-register
 
-Write the plan before any run, in a run folder outside the repo (under the system temp folder works).
+Draft in chat or in an approved fresh run folder outside the repo. Review all commands and adapters as code.
 `references/ablation.md` has the `prereg.json` format and the how-to for each step.
 
 1. **Conditions,** smallest first, differing only in text under test:
@@ -92,45 +90,35 @@ Write the plan before any run, in a run folder outside the repo (under the syste
    Guardrail files go in `protected`, so all three keep them. Guardrail lines inside a file a condition replaces go in
    `protected_text`, and `prepare` refuses a condition that lost one.
 2. **One or two tasks** that exercise the text under test, each with an objective rubric and held-out probe tests.
-   Prefer replaying a real recent commit: its source change is the reference, its tests the probes, and its revert the
+   Prefer replaying a real recent commit: its source change is the reference, its tests the probes, and a reverse patch in an isolated copy the
    starting point. Word each prompt the way the user would ask it, with nothing taken from the reference.
-3. **The prune rule.** Default: keep the smallest set unless a larger one beats it by at least 2 points on the sum of
-   per-task medians. List in `covered` the on-demand files the tasks need: one never opened in any full run goes too.
-   Text no task exercises can't win, so the rule drops it: name it at gate 2.
-4. **Count the cost:** tasks × 3 conditions × 3 replicates agent runs, plus one judge call per run.
-5. Run `python <skill>/scripts/ablate.py prepare --approved-isolated <run>/prereg.json`. It snapshots each condition from the commit,
-   checks they differ only in the text under test, checks each task's probes fail before the task and pass on the
-   reference, and locks every input by hash.
-6. Present gate 2 (`references/ablation.md` → Gate 2 report) and ask for approval. It covers a pilot run and, if the
-   pilot's cost fits the estimate, the full run.
+3. **Comparison rule.** Predeclare the margin in points, tasks and replicates. Keep unrelated files constant.
+   Use `covered` to review whether relevant guidance was observed. Never use lack of reads as proof of redundancy.
+4. **Gate 2.** Present the actual task × condition × replicate count, judge calls, preparation and probe costs,
+   duration and storage estimates, limits, retries, tools, isolation and any data transfer. Await approval.
+5. Inside the approved isolated environment, run `python <skill>/scripts/ablate.py prepare --approved-isolated <run>/prereg.json`.
+   Check the snapshot, guardrails and before/after probe results. A failure stops that study.
 
 ## 4. Ablate
 
-1. `ablate.py run --approved-isolated <prereg> --pilot` runs the full condition once. Check its transcript, diff and probes look sane, then
-   scale its cost and time to the full run. If the total would beat the estimate by more than half, stop and ask.
-2. `ablate.py run --approved-isolated <prereg>` runs the rest in random order, each in a fresh copy outside the run folder. Running it
-   again resumes and retries failed runs.
-3. `ablate.py audit <prereg>` writes `audit.md`: which text files each run opened, reads outside its copy, and any
-   difference in starting context (tools, skills, MCP servers) besides the text under test. A leak that could sway the
-   result goes in the report; a bad one means fixing the setup and starting over from `prepare`.
-4. `ablate.py grade --approved-isolated <prereg>` strips each diff of hashes, run names and changes to the text under test, shuffles them,
-   and has the judge model (never the agent's model) score each one alone against the rubric.
-5. `ablate.py score <prereg>` refuses if anything locked changed, then unblinds, applies the rule, and writes
-   `scorecard.md` and `verdict.json`.
+Use `python <skill>/scripts/ablate.py` with these arguments in order.
 
-The verdict is mechanical. Don't rerun, regrade or reword a rubric because a result surprised you: that's the bias
-pre-registration exists to stop. A setup bug (broken probes, a leak) is the one reason to start over, and the report
-says so.
+1. `run --approved-isolated <prereg> --pilot`. Verify the transcript format, isolation, diff and projected cost.
+   Stop if the approved limits would be exceeded or the pilot fails. The pilot counts toward the total.
+2. `run --approved-isolated <prereg>` for remaining approved attempts. A repeat can retry failed runs.
+   Never exceed the agreed budget. Use a fresh study for a changed setup or task.
+3. `audit <prereg>`. Inspect transcript coverage, unintended context differences and outside reads.
+   Investigate a possible leak before sending any material to a judge.
+4. `grade --approved-isolated <prereg>`. Send only reviewed, authorized artifacts to the separate blind judge.
+5. `score <prereg>`. Read `scorecard.md` and `verdict.json`. Missing evidence, contamination, unstable scores
+   or an unsupported adapter mean inconclusive. Keep all guidance. Never tune a study to force a desired winner.
 
 ## 5. Report and apply
 
-Show the scorecard (`references/ablation.md` → Gate 3 report): each condition's scores with ranges, tokens and time;
-the verdict; where extra text helped or hurt, item by item; files never opened; leaks; recurring failures. Then list
-exactly what will change:
+Show scores and ranges, coverage, costs, leaks and failures. A complete comparison ranks bundles of text.
+It cannot prove an individual line was harmful. Require separate evidence for each proposed revision.
+Preserve protections and untested material. State which inputs would change, why and how to verify the result.
+If inconclusive, stop without recommending cuts from the study.
 
-- the text the verdict drops or replaces, and `covered` files never opened;
-- one check for each recurring failure (a probe or rubric item missed in two or more runs), proved to bite as in
-  phase 2. Use a check when reliable and proportionate. Keep guidance for judgment calls.
-
-On approval, make the changes, run the check command, and suggest a commit message that carries the verdict line. Say
-where the run folder is, and leave it for the user to remove.
+After gate 3, check for overlapping edits, apply only agreed revisions, run relevant checks and report what
+changed and what remains uncertain. Leave the private trial folder for the user.

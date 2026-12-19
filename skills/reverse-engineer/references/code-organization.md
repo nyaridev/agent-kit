@@ -1,6 +1,6 @@
 # Code organization
 
-Every code file the project writes follows these rules, from M0's `check.py` to the last system of a rewrite. The size
+For a new project adopting this example, these conventions apply from M0's `check.py` to the last system of a rewrite. The size
 limit, the header comment and the section dividers are checks (`checks.md`); the project's `code-organization.md`
 rule holds only what a check can't judge: the skeleton and how to split.
 
@@ -10,7 +10,7 @@ rule holds only what a check can't judge: the skeleton and how to split.
 |---|---|
 | up to 1000 | Fine. |
 | 1001–1200 | Split it when a clear seam makes it easier to maintain. If you keep it whole, say why in your report. |
-| over 1200 | Always split it. |
+| over 1200 | Split by responsibility under the agreed size policy. |
 
 - Split along responsibilities (one system, format, protocol area or layer per file), never into arbitrary halves or a
   `utils2`. Update every import and caller in the same step.

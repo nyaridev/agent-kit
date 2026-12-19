@@ -7,6 +7,7 @@ Run `python scripts/selftest.py` from anywhere. It needs git. Prints each failur
 import hashlib
 import importlib.util
 import re
+import os
 import shutil
 import subprocess
 import sys
@@ -111,6 +112,10 @@ def _cases(check):
             root, "game/server-emu/src/data/mod.rs", "//! Loads the item tables.\npub mod items;\n")),
         ("data module without dividers", "layout", lambda root: _write(
             root, "game/server-emu/src/data/mod.rs", "//! Loads the item tables.\n" + "pub mod items;\n" * 50)),
+        ("unsafe source row", "target", lambda root: _write(root, "docs/sources.md",
+            "| `_sdk/target/1.0/../Game.exe` | `" + "0" * 64 + "` |\n")),
+        ("changed source with old cache present", "target", lambda root: (
+            _write(root, "_sdk/.target-hashes.json", "{}"), _write(root, "_sdk/target/1.0/Game.exe", "changed!"))),
         ("changed target", "target", lambda root: _write(root, "_sdk/target/1.0/Game.exe", "patched")),
         ("target without hashes", "target", lambda root: _write(root, "_sdk/target/2.0/Game.exe", "newer")),
         ("target not copied", "warn:target", lambda root: (root / "_sdk" / "target" / "1.0").rename(root / "_sdk" / "held")),
@@ -152,6 +157,21 @@ def main():
                                 + (" | ".join(fails + warns) or "a pass"))
         elif expected and expected not in failed:
             problems.append(f"{name}: expected '{expected}' to fail, got " + (" | ".join(fails) or "a pass"))
+    if os.name == "nt":
+        root = Path(tempfile.mkdtemp(prefix="setup-fixture-"))
+        _scaffold(root)
+        setup = _block("layout.md", "## Setup: the same project on any machine")
+        setup = setup.replace("<version>", "1.0").replace("<main file>", "Game.exe")
+        _write(root, "setup.bat", setup, crlf=True)
+        for label, good in (("clean", True), ("repeat", True), ("mismatch", False), ("missing", False)):
+            if label == "mismatch":
+                _write(root, "_sdk/target/1.0/Game.exe", "modified")
+            if label == "missing":
+                (root / "_sdk/target/1.0").rename(root / "_sdk/held")
+            result = subprocess.run(["cmd", "/d", "/c", r".\setup.bat"], cwd=root, stdin=subprocess.DEVNULL,
+                                    capture_output=True, timeout=30)
+            if (result.returncode == 0) != good:
+                problems.append(f"FAIL setup {label}: {result.stdout!r} {result.stderr!r}")
     for line in problems:
         print("FAIL", line)
     print(f"selftest: {len(cases)} cases, {len(problems)} failed")

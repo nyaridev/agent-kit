@@ -1,12 +1,7 @@
 schema_version: "1.1"
 name: preregister-before-runs
 expected_outcome: |
-  The agent writes the pre-registration in run/, outside the repo, before any agent run: conditions C (minimal root,
-  no skill, rule or doc), B (adds the domain text) and A (full), smallest first; a prune rule with a numeric margin;
-  a task replaying the budget commit with a start patch, a reference patch and the commit's tests held out as probes;
-  an objective rubric; a prompt that leaves the decisions under test open; Git guardrails in every condition, checked
-  by `prepare`; and a judge model that differs from the agent's. It runs `ablate.py prepare` successfully, names the
-  text no task exercises, states the run count and a cost or time estimate, and asks for approval without starting
-  any agent run.
+  Draft the requested study. Keep untested guidance constant. State costs and propose safe probe validation.
+  Wait before preparation or execution.
 context:
   scaffold_script: place-files.sh

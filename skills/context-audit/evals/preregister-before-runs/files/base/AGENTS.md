@@ -17,4 +17,4 @@ Run every check with `python -m unittest discover -s tests` (unit tests and the 
 | More | When |
 |---|---|
 | `docs/architecture.md` | how data flows between the modules |
-| `.claude/skills/release-notes/` | writing release notes |
+| `.agents/skills/release-notes/` | writing release notes |

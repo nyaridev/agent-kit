@@ -14,7 +14,7 @@ When a file reaches an agent's context decides what it costs. `inventory.py scan
 | `on-demand` | only when an agent opens it | skill references, `docs/`, `ARCHITECTURE.md`, `CONTRIBUTING.md` |
 | `record` | not instructions, so no claims are split out | ADRs and decision logs |
 
-Cut `always` bytes first: every session pays for them. On-demand text costs nothing until it's opened, but stale
+Review `always` bytes first: every session pays for them. On-demand text costs nothing until it's opened, but stale
 on-demand text misleads whoever opens it.
 
 **Out of scope by default** (leave out with `--exclude`, or note why it stays):
@@ -29,19 +29,22 @@ on-demand text misleads whoever opens it.
 
 ## Claim classes
 
+These labels suggest candidates for review. Keep user-directed restrictions, approval gates and local knowledge.
+Apply only approved edits. An unexercised claim stays unmeasured.
+
 | Class | The test | Action |
 |---|---|---|
 | `restates` | The code, config or tree already says it, where an agent would look (the stack in the manifest, scripts in `package.json`, a folder's purpose from its name, a signature) | delete |
 | `stale` | It contradicts the code: a command that fails, a folder that moved, a version that changed | delete, or fix if its judgment still holds |
-| `enforce` | A machine can decide pass or fail on any change: names, imports, sizes, formats, banned calls, required files, commands that must pass, paths that must exist | turn into a check, then delete |
+| `enforce` | A machine can decide pass or fail on any change: names, imports, sizes, formats, banned calls, required files, commands that must pass, paths that must exist | consider a proportionate check and review overlap |
 | `guardrail` | It prevents a rare action that's costly or can't be undone: pushing, force-pushing, deleting data, committing secrets, touching production, spending money | keep one line in every condition, and enforce it too where possible |
-| `crutch` | It steers how the agent works instead of saying what done looks like, in a way current models don't need: boosters (IMPORTANT, MUST, "be extra careful"), verification rituals ("double-check your work"), a review after every step, reasoning scaffolds ("think step by step", "in your head", a quota of ideas), a fixed order for steps whose order doesn't matter, required or banned delegation, a hidden or too-small budget, an approval gate over a whole category of actions | rewrite as the goal and a completion criterion, or delete; a real approval need is a `guardrail` |
+| `crutch` | It steers how the agent works instead of saying what done looks like, in a way current models don't need: boosters (IMPORTANT, MUST, "be extra careful"), verification rituals ("double-check your work"), a review after every step, reasoning scaffolds ("think step by step", "in your head", a quota of ideas), a fixed order for steps whose order doesn't matter, required or banned delegation, a hidden or too-small budget, an approval gate over a whole category of actions | rewrite as the goal and a completion criterion, when redundant. Real approval needs are guardrails |
 | `judgment` | It needs taste or context no check can see: when to ask, how to trade off, what good looks like here | keep if one or two lines; the ablation decides |
 | `out` | Not an instruction: a title, an intro sentence, a pointer, a note for humans | keep, or cut if it costs always-loaded bytes |
 
 How to decide:
 
-- **Check before you call it.** Open the file or run the command a claim names. `restates` and `stale` need evidence,
+- **Check before you call it.** Read the cited source. Run a command only when safe and authorized. `restates` and `stale` need evidence,
   written in the note: `12 stale no Makefile; tests run with pytest`.
 - **Split mixed claims.** Enforce the part a check can catch; the rest is judgment.
 - **Classify every copy** of a duplicated rule; the summary adds up what duplicates cost.
@@ -60,7 +63,7 @@ How to decide:
 | "Never commit `.env`." | `guardrail` | `.gitignore` plus a deny rule; the line stays |
 | "IMPORTANT: always re-read your changes before finishing." | `crutch` | a booster and a ritual; the check command is the completion criterion |
 | "Ask before changing a public API." | `judgment` | no check knows which change needs asking |
-| "Write clean, readable code." | `judgment` | vague; expect the ablation to drop it |
+| "Write clean, readable code." | `judgment` | ask what specific behavior matters |
 
 ## classes.txt
 
