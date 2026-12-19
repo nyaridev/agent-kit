@@ -20,8 +20,7 @@ from pathlib import Path, PurePosixPath
 CLASSES = ("restates", "stale", "enforce", "guardrail", "crutch", "judgment", "out")
 KEPT = ("guardrail", "judgment", "out")
 LOAD_ORDER = ("always", "folder", "path", "skill", "on-call", "on-demand", "record")
-ROOT_NAMES = {"AGENTS.md", "AGENT.md", "CLAUDE.md", "GEMINI.md", "CONVENTIONS.md", ".cursorrules", ".windsurfrules",
-              ".clinerules"}
+ROOT_NAMES = {"AGENTS.md", "AGENT.md", "CONVENTIONS.md"}
 DOC_NAMES = {"ARCHITECTURE.md", "CONTRIBUTING.md", "DESIGN.md", "SPEC.md", "STYLE.md", "STYLEGUIDE.md"}
 SKIP_DIRS = {".git", "node_modules", "vendor", "third_party", "external", "_dump", "evals", "fixtures", "__fixtures__",
              "testdata", "dist", "build"}
@@ -52,25 +51,17 @@ def load_class(path: str, text: str) -> str | None:
     """When a file reaches an agent's context, or None when it isn't agent-facing text."""
     p = PurePosixPath(path)
     name, parts, fm = p.name, p.parts, frontmatter(text)
-    if path == ".github/copilot-instructions.md":
-        return "always"
     if name in ROOT_NAMES:
         return "always" if len(parts) == 1 else "folder"
-    if path.startswith(".claude/rules/") and name.endswith(".md"):
-        return "path" if "paths" in fm else "always"
-    if path.startswith(".cursor/rules/") and name.endswith((".md", ".mdc")):
-        if fm.get("alwaysApply", "").lower() == "true":
-            return "always"
-        return "path" if fm.get("globs") else "on-demand"
-    if path.startswith(".github/instructions/") and name.endswith(".instructions.md"):
-        return "path" if "applyTo" in fm else "always"
-    if path.startswith((".windsurf/rules/", ".clinerules/")):
-        return "always"
+    if ".agents" in parts and name.endswith(".md"):
+        topic = parts[parts.index(".agents") + 1]
+        if topic in ("rules", "knowledge"):
+            return "path" if "paths" in fm else "on-demand"
     if name == "SKILL.md":
         return "skill"
     if "skills" in parts and name.endswith(".md"):
         return "on-demand"
-    if path.startswith((".claude/agents/", ".claude/commands/")) and name.endswith(".md"):
+    if path.startswith((".agents/agents/", ".agents/commands/")) and name.endswith(".md"):
         return "on-call"
     if name.endswith(".md") and (name.upper() in DOC_NAMES or parts[0] == "docs"):
         return "record" if RECORD_DIRS & {x.lower() for x in parts[:-1]} else "on-demand"
@@ -137,7 +128,7 @@ def claims(text: str, load: str):
 
 
 def imports(text: str) -> list:
-    """Claude Code style @imports outside code blocks."""
+    """Explicit @imports outside code blocks."""
     out, fence = [], False
     for line in text.splitlines():
         if line.strip().startswith(("```", "~~~")):
@@ -156,12 +147,20 @@ def repo_files(repo: Path) -> list:
 
 
 def scan(repo: Path, out_dir: Path, include: list, exclude: list) -> None:
-    files = repo_files(repo)
+    def eligible(name):
+        p = repo / name
+        if any(part.lower() in {".ssh", ".aws"} or part.lower().startswith(".env") for part in p.parts):
+            return False
+        return (p.suffix.lower() in {".md", ".mdc"} and p.is_file()
+                and p.resolve().is_relative_to(repo.resolve()) and not p.is_symlink())
+    files = [f for f in repo_files(repo) if eligible(f)]
     found = {}
     for f in files:
         parts = PurePosixPath(f).parts
         if any(fnmatch.fnmatch(f, g) for g in exclude) or (SKIP_DIRS & set(parts[:-1]) and
                                                            not any(fnmatch.fnmatch(f, g) for g in include)):
+            continue
+        if not load_class(f, "") and not any(fnmatch.fnmatch(f, g) for g in include):
             continue
         text = (repo / f).read_text(encoding="utf-8", errors="replace")
         load = load_class(f, text) or ("on-demand" if any(fnmatch.fnmatch(f, g) for g in include) else None)

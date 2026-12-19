@@ -28,6 +28,8 @@ reaches for first.
 - **Show before writing.** Names and labels go to the user first. Project files change only after the user approves
   them, even when the request says "rename" or "name everything".
 
+For a quick naming request, use the relevant context and one short selection pass. Research only when needed.
+
 ## 1. Classify what's being named
 
 | Register | Examples | What wins | Read |
@@ -55,7 +57,7 @@ A number the user gives always wins. "A name" still gets several options for the
 
 ### 3.1 Read the context
 
-- **In a project:** the README, `AGENTS.md` or `CLAUDE.md`, design and lore docs, wikis, data files that hold names
+- **In a project:** the README, `AGENTS.md`, design and lore docs, wikis, data files that hold names
   (items, quests, localization strings), UI strings and manifests. Grep for proper nouns. Read what the request
   depends on, not the whole repo.
 - **Existing names are the house style.** Match their length, structure, language, capitalization and how plain or

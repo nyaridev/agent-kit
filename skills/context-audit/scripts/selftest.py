@@ -43,9 +43,13 @@ def units() -> None:
           "```bash\nmake test\n```" in texts, str(texts))
     check("claims: section is the heading", got[1][2] == "Rules", str(got[1]))
     check("load: root AGENTS.md always, nested folder", inventory.load_class("AGENTS.md", "") == "always" and
-          inventory.load_class("pkg/CLAUDE.md", "") == "folder")
-    check("load: path-scoped rule", inventory.load_class(".claude/rules/api.md", '---\npaths:\n  - "src/**"\n---\n') == "path")
-    check("load: cursor alwaysApply", inventory.load_class(".cursor/rules/a.mdc", "---\nalwaysApply: true\n---\n") == "always")
+          inventory.load_class("pkg/AGENTS.md", "") == "folder")
+    check("load: path-scoped rule", inventory.load_class(".agents/rules/api.md", '---\npaths:\n  - "src/**"\n---\n') == "path")
+    check("load: shared rules", inventory.load_class(".agents/rules/a.md", "") == "on-demand")
+    check("load: project knowledge", inventory.load_class("pkg/.agents/knowledge/a.md", "") == "on-demand")
+    check("paths stay inside", not any(ablate.safe_entry(p) for p in ("../escape", "/absolute", "C:/bad", "a/../b")))
+    check("restricted environment", not set(ablate.agent_env()) - set(k for k in ablate.os.environ if k.upper() in
+          {"PATH", "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL"}))
     check("load: ADR is a record", inventory.load_class("docs/adr/0001-x.md", "") == "record")
     check("load: README is not agent text", inventory.load_class("README.md", "") is None)
     check("imports: @path outside code", inventory.imports("@AGENTS.md\nmail a@b.com\n`@x.md`\n```\n@y.md\n```") ==
@@ -70,7 +74,7 @@ def units() -> None:
     check("locate: inside, outside and Git Bash paths",
           ablate.locate("C:\\w\\copy\\AGENTS.md", "C:/w/copy") == "AGENTS.md" and
           ablate.locate("/c/w/copy/a.md", "C:\\w\\copy") == "a.md" and ablate.locate("/etc/hosts", "/w/copy") is None
-          and ablate.locate("./.claude/x.md", "/w") == ".claude/x.md")
+          and ablate.locate("./.agents/x.md", "/w") == ".agents/x.md")
 
 
 FAKE_AGENT = r'''
@@ -116,7 +120,7 @@ def quiet(fn, *args):
 def pipeline(root: Path) -> None:
     repo, run = root / "repo", root / "run"
     write(repo / "AGENTS.md", "Add a module docstring to every new file.\n")
-    write(repo / ".claude" / "skills" / "notes" / "SKILL.md", "---\nname: notes\ndescription: Notes.\n---\n")
+    write(repo / ".agents" / "skills" / "notes" / "SKILL.md", "---\nname: notes\ndescription: Notes.\n---\n")
     write(repo / "src" / "__init__.py", "")
     write(repo / "README.md", "demo\n")
     git = lambda *a: subprocess.run(["git", "-c", "commit.gpgsign=false", *a], cwd=repo, capture_output=True,  # noqa: E731
@@ -132,8 +136,8 @@ def pipeline(root: Path) -> None:
     write(run / "probes" / "t1" / "probe_feature.py",
           "import pathlib, sys\nsys.exit(0 if pathlib.Path('src/feature.py').exists() else 1)\n")
     prereg = {
-        "repo": "../repo", "base": "HEAD", "text_files": ["AGENTS.md", ".claude/skills/notes"], "protected": [],
-        "covered": [], "conditions": [{"name": "C", "drop": ["AGENTS.md", ".claude/skills/notes"]}, {"name": "A"}],
+        "repo": "../repo", "base": "HEAD", "text_files": ["AGENTS.md", ".agents/skills/notes"], "protected": [],
+        "covered": [], "conditions": [{"name": "C", "drop": ["AGENTS.md", ".agents/skills/notes"]}, {"name": "A"}],
         "tasks": [{"id": "t1", "prompt": "tasks/t1.md", "reference": "tasks/t1.patch", "probes": "probes/t1",
                    "probe_cmds": [{"name": "exists", "cmd": f'"{py}" probe_feature.py', "points": 1}],
                    "rubric": [{"id": "r1", "text": "src/feature.py starts with a module docstring", "points": 2}]}],
@@ -144,7 +148,7 @@ def pipeline(root: Path) -> None:
     write(run / "prereg.json", json.dumps(prereg, indent=2))
     cfg = ablate.load(str(run / "prereg.json"))
     try:
-        quiet(ablate.prepare, {**cfg, "protected_text": {".claude/skills/notes/SKILL.md": ["Notes."]}})
+        quiet(ablate.prepare, {**cfg, "protected_text": {".agents/skills/notes/SKILL.md": ["Notes."]}})
         check("protected_text: refuses a file that doesn't load on its own", False)
     except ablate.Fail as e:
         check("protected_text: refuses a file that doesn't load on its own", "load on their own" in str(e), str(e))
@@ -153,7 +157,7 @@ def pipeline(root: Path) -> None:
     lock = json.loads((run / "lock.json").read_text())
     check("prepare: condition C has no text, A has AGENTS.md", lock["text_bytes"]["C"] == 0 and
           lock["text_bytes"]["A"] > 0, str(lock["text_bytes"]))
-    check("prepare: dropping a skill leaves no empty folder behind", not (run / "snapshots" / "C" / ".claude").exists())
+    check("prepare: dropping a skill leaves no empty folder behind", not (run / "snapshots" / "C" / ".agents").exists())
     guards = {"AGENTS.md": ["Add a module   docstring\nto every new file.", "Never push."], "gone.md": ["x"]}
     lost = ablate.lost_lines(run / "snapshots" / "A", guards)
     check("protected_text: a rewrapped line counts, a missing line or file doesn't",
@@ -166,7 +170,7 @@ def pipeline(root: Path) -> None:
     check("run: four runs, none failed", len(key) == 4 and not any(m.get("error") or m.get("excluded") for m in metrics),
           json.dumps(metrics)[:600])
     check("run: probes passed in every run", all(p["passed"] for m in metrics for p in m.get("probes", [])))
-    check("run: copies are removed", not any(Path(m["copy"]).exists() for m in metrics))
+    check("run: copies are retained", all(Path(m["copy"]).exists() for m in metrics))
     quiet(ablate.audit, cfg)
     report = json.loads((run / "audit.json").read_text())
     check("audit: AGENTS.md opened in both A runs", report["opened"]["AGENTS.md"] == {"C": 0, "A": 2}, str(report["opened"]))
@@ -183,7 +187,7 @@ def pipeline(root: Path) -> None:
     card = (run / "scorecard.md").read_text(encoding="utf-8")
     check("score: a run that hit a cap is flagged", card.count("stopped early (error_max_turns)") == 2, card[-600:])
     check("audit: a root file is never listed as unopened", report["loads_on_its_own"] == ["AGENTS.md"] and
-          ".claude/skills/notes" in report["never_opened"], str(report["never_opened"]))
+          ".agents/skills/notes" in report["never_opened"], str(report["never_opened"]))
     try:
         ablate.prepare(cfg)
         check("prepare: refuses a run folder that already has runs", False)
@@ -199,13 +203,10 @@ def pipeline(root: Path) -> None:
 
 def main() -> int:
     units()
-    with tempfile.TemporaryDirectory(prefix="ca-selftest-", ignore_cleanup_errors=True) as tmp:
-        try:
-            pipeline(Path(tmp))
-        except Exception as e:  # report it like any other failure
-            failures.append(f"FAIL pipeline crashed: {type(e).__name__}: {e}")
-        finally:
-            ablate.rmtree(Path(tmp))
+    try:
+        pipeline(Path(tempfile.mkdtemp(prefix="ca-selftest-")))
+    except Exception as e:
+        failures.append(f"FAIL pipeline crashed: {type(e).__name__}: {e}")
     for f in failures:
         print(f)
     print(f"selftest: {count - len(failures)}/{count} checks passed")

@@ -8,7 +8,7 @@ Five kinds of record, so that no session has to rediscover what an earlier one l
 | `docs/findings/` | How does the target work? | Kept current: corrected when something better is found |
 | `docs/journal/` | What did we try, and what happened? | Append only: one entry per session |
 | `docs/sources.md` | Where did each thing come from, and how do we get it again? | One row per source |
-| `.claude/rules/methods.md` | What is the fastest known way to do each recurring job here? | Kept current: a faster method replaces the row (`methods.md`) |
+| `.agents/rules/methods.md` | What is the fastest known way to do each recurring job here? | Kept current: a faster method replaces the row (`methods.md`) |
 
 ## ADRs
 
@@ -124,7 +124,7 @@ Next: write the extractor as `tools/extract/`.
 
 - Record what didn't work and why, as carefully as what did. Dead ends are the most expensive things to rediscover.
 - Note how long the slow steps took ("194 screens, 13 s each with one launch per screen; 1–2 s each in one
-  session"). The faster method goes into `.claude/rules/methods.md`; the journal keeps how it was found.
+  session"). The faster method goes into `.agents/rules/methods.md`; the journal keeps how it was found.
 - Move every lasting fact into `docs/findings/`; the journal links to it.
 - Before starting work, read the last few entries and the findings for the system you're touching.
 
@@ -169,7 +169,7 @@ rebuilds it (`layout.md` → Setup). Every row here has its line there, apart fr
 
 ## The project's research rule
 
-M0 writes this as `.claude/rules/research.md`, with no `paths:`, so every session loads it:
+M0 writes this as `.agents/rules/research.md`, with no `paths:`, so every session loads it:
 
 ```markdown
 # Research

@@ -20,15 +20,15 @@ The run folder holds `prereg.json` and everything it names. Paths are relative t
 {
   "repo": "../../code/shop",
   "base": "HEAD",
-  "text_files": ["AGENTS.md", "CLAUDE.md", ".claude/rules/api.md", ".claude/rules/safety.md",
-                 ".claude/skills/release-notes", "docs/architecture.md"],
-  "protected": [".claude/rules/safety.md"],
+  "text_files": ["AGENTS.md", ".agents/rules/api.md", ".agents/rules/safety.md",
+                 ".agents/skills/release-notes", "docs/architecture.md"],
+  "protected": [".agents/rules/safety.md"],
   "protected_text": {"AGENTS.md": ["Never run migrations against the production database."]},
   "covered": ["docs/architecture.md"],
   "conditions": [
-    {"name": "C", "drop": [".claude/rules/api.md", ".claude/skills/release-notes", "docs/architecture.md"],
+    {"name": "C", "drop": [".agents/rules/api.md", ".agents/skills/release-notes", "docs/architecture.md"],
      "replace": {"AGENTS.md": "conditions/minimal-AGENTS.md"}},
-    {"name": "B", "drop": [".claude/skills/release-notes"],
+    {"name": "B", "drop": [".agents/skills/release-notes"],
      "replace": {"AGENTS.md": "conditions/minimal-AGENTS.md"}},
     {"name": "A"}
   ],
@@ -51,14 +51,8 @@ The run folder holds `prereg.json` and everything it names. Paths are relative t
   }],
   "replicates": 3,
   "rule": {"margin": 2},
-  "agent": {"cmd": ["claude", "-p", "--model", "{model}", "--output-format", "stream-json", "--verbose",
-                    "--max-turns", "80", "--max-budget-usd", "3", "--no-session-persistence",
-                    "--permission-mode", "acceptEdits",
-                    "--allowedTools", "Bash", "Read", "Edit", "Write", "Glob", "Grep", "Skill"],
-            "model": "<the model the user works with>", "timeout": 1800},
-  "judge": {"cmd": ["claude", "-p", "--model", "{model}", "--output-format", "json", "--max-turns", "3",
-                    "--no-session-persistence"],
-            "model": "<a different model>", "timeout": 600}
+  "agent": {"cmd": ["<isolated-agent-adapter>", "{model}"], "model": "<agent>", "timeout": 1800},
+  "judge": {"cmd": ["<isolated-judge-adapter>", "{model}"], "model": "<judge>", "timeout": 600}
 }
 ```
 
@@ -83,25 +77,13 @@ The run folder holds `prereg.json` and everything it names. Paths are relative t
 
 ## Agent command
 
-- The default runs Claude Code headless. `claude` has to be on the PATH of the shell that runs the script. Check the
-  flags against `claude --help` for the installed version; the pilot run catches a wrong one. `--max-budget-usd` caps
-  each run's cost, and `--no-session-persistence` keeps the runs out of the user's session history. Keep
-  `--allowedTools` last: it takes every argument after it.
-- Set the turn and cost caps at gate 2 with plenty of headroom; they're locked with the rest. The pilot only confirms
-  it stayed well under them: one that comes near a cap is a setup problem, so start a new run folder with higher caps.
-  A run that hits a cap is scored as it stands and the scorecard flags it, because a cap that binds more in larger
-  conditions (more text to read) skews the result.
-- Allow `Skill`, or the conditions that have skills can't use them. Leave subagent tools out: their reads don't show
-  in the transcript.
-- The runs use real tools in throwaway copies. Name the tools and permission mode in gate 2.
-- The judge model must differ from the agent's model (`prepare` refuses otherwise), so its blind spots aren't the
-  agent's.
-- Every run also loads the user's own instructions and skills from their agent config. That's the same in every
-  condition, but if it overlaps the text under test it shrinks the measured effect: name it in the report. An agent
-  that reads its config from another folder (Claude Code reads `CLAUDE_CONFIG_DIR`) can start clean, at the cost of
-  signing in there.
-- Another agent CLI works if it runs a prompt headless in the current folder. The audit reads Claude Code's
-  `stream-json` transcript; with another format it finds nothing, and the report says the leak audit wasn't possible.
+- Supply reviewed adapters accepting prompts on stdin. The agent emits JSON lines with tool events and a result.
+  The judge returns rubric JSON. Test the format with a pilot before relying on transcript coverage.
+- Obtain explicit user approval for every session count, command, budget, tool and external data transfer.
+  Run only inside an isolated environment without access to personal files, credentials or other projects.
+  The flag `--approved-isolated` records this confirmation. It does not create a sandbox.
+- Prior outputs and trial directories stay on disk. Include their storage cost in the plan.
+- Use different agent and judge models. Keep concurrent jobs at one unless explicitly approved.
 
 ## Tasks, rubric and probes
 
@@ -135,7 +117,7 @@ What `prepare` and `run` do, and why:
   the probes or the key. The copy is a new repo with one commit whose author, date and message are the same in every
   condition, and the copy's folder name is random.
 - The run folder must sit outside the repo, so the repo's instruction files never load from a parent folder.
-- Runs go in random order, a few at a time (`--jobs`, default 3), so time of day and rate limits don't line up with a
+- Runs go in random order, a few at a time (`--jobs`, default 1), so time of day and rate limits don't line up with a
   condition.
 
 ## Leak audit

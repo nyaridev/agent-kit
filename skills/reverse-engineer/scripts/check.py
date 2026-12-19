@@ -35,9 +35,9 @@ SECTION_ORDER = (  # divider names in their order; names not listed may go anywh
     ("setup", "exports", "entry point", "main", "tests"),
 )
 BOUNDARIES = ()  # (files glob, forbidden regex, fix): one per dependency a part's design forbids
-ALWAYS_LOADED_BUDGET = 120  # non-blank lines in AGENTS.md, CLAUDE.md and the rules without paths:
+ALWAYS_LOADED_BUDGET = 120  # non-blank lines in AGENTS.md and the rules without paths:
 PATH_RULE_BUDGET = 60  # non-blank lines in each rule with paths:
-BUDGET_EXEMPT = (".claude/rules/boundaries.md",)  # guardrails stay whole
+BUDGET_EXEMPT = (".agents/rules/boundaries.md",)  # guardrails stay whole
 ALLOWLIST = {}  # "check:path": "what breaks, and the milestone that fixes it"; it only shrinks
 IGNORED = ("_sdk", "_data", "_external")  # git-ignored; setup.bat rebuilds them
 
@@ -63,7 +63,7 @@ class Project:
 
     def agent_files(self):
         return [f for f in self.files
-                if f in ("AGENTS.md", "CLAUDE.md") or (f.startswith(".claude/rules/") and f.endswith(".md"))]
+                if f == "AGENTS.md" or (f.startswith(".agents/rules/") and f.endswith(".md"))]
 
 # ── Private helpers ──────────────────────────
 SPAN = re.compile(r"`([^`\n]+)`")
@@ -178,7 +178,7 @@ def check_size(pr):
         n = len(pr.text(f).splitlines())
         if n > SIZE_LIMIT:
             fails.append((f, f"{n} lines, limit {SIZE_LIMIT}. Split it along its responsibilities "
-                             "(.claude/rules/code-organization.md)."))
+                             "(.agents/rules/code-organization.md)."))
         elif n > SIZE_WARN:
             warns.append((f, f"{n} lines, over {SIZE_WARN}. Split it if a clear seam makes it easier to maintain."))
     return fails, warns
@@ -196,12 +196,12 @@ def check_layout(pr):
         dividers = [(i, m.group("name").lower()) for i, line in enumerate(lines) if (m := DIVIDER.match(line))]
         if len(dividers) < 2:
             fails.append((f, f"{len(lines)} lines and no section dividers. Add them in the skeleton's order "
-                             "(.claude/rules/code-organization.md)."))
+                             "(.agents/rules/code-organization.md)."))
             continue
         known = [r for r in (_rank(name) for _, name in dividers) if r is not None]
         if known != sorted(known):
             fails.append((f, "section dividers out of order (" + ", ".join(n for _, n in dividers)
-                             + "). Reorder them as in the skeleton (.claude/rules/code-organization.md)."))
+                             + "). Reorder them as in the skeleton (.agents/rules/code-organization.md)."))
         ends = [i for i, _ in dividers[1:]] + [len(lines)]
         for (start, name), end in zip(dividers, ends):
             if not any(line.strip() for line in lines[start + 1:end]):

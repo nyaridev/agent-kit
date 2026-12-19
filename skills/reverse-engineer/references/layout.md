@@ -6,10 +6,9 @@ are listed in ADR-0001 only and created by the milestone that first needs them, 
 
 ```
 <project>/                     one git repo
-├─ AGENTS.md  CLAUDE.md        the map, the target table, how to run things
+├─ AGENTS.md        the map, the target table, how to run things
 ├─ .gitignore  .gitattributes
-├─ .claude/
-│  ├─ settings.json            keeps agents from editing the original copy
+├─ .agents/
 │  └─ rules/                   agent rules (below)
 ├─ setup.bat                   rebuilds every git-ignored folder on a new machine (below)
 ├─ check.bat                   every project check in one run (checks.md)
@@ -84,7 +83,7 @@ node_modules/
 __pycache__/
 *.log
 .env
-.claude/settings.local.json
+**/settings.local.json
 ```
 
 Add the build folders of the languages the project uses. Never use `git add -f` on an ignored path.
@@ -137,17 +136,17 @@ finish any work.
 
 | File | Applies to |
 |---|---|
-| `.claude/rules/boundaries.md` | everything |
-| `.claude/rules/research.md` | everything |
-| `.claude/rules/methods.md` | everything |
-| `.claude/rules/code-organization.md` | the code folders |
+| `.agents/rules/boundaries.md` | everything |
+| `.agents/rules/research.md` | everything |
+| `.agents/rules/methods.md` | everything |
+| `.agents/rules/code-organization.md` | the code folders |
 ```
 
-Keep the target table current: it's the first thing every session reads. `CLAUDE.md` holds one line, `@AGENTS.md`.
+Keep the target table current: it's the first thing every session reads.
 Each folder, launcher and rule gets its row in the milestone that creates it; `check.bat` fails on a row whose path
 doesn't exist.
 
-## .claude/
+## .agents/
 
 ### rules/
 
@@ -163,17 +162,9 @@ Rules are short and imperative. Each fact lives once: the reasons in the ADRs, t
 findings, the limits in `check.bat`. A line that restates the code, a config or another file goes. `check.bat` holds
 the always-loaded text (`AGENTS.md` and every rule without `paths:`, `boundaries.md` excepted) to a budget.
 
-### settings.json
+### Protected sources
 
-```json
-{
-  "permissions": {
-    "deny": ["Edit(/_sdk/target/**)", "Write(/_sdk/target/**)"]
-  }
-}
-```
-
-A leading `/` anchors the path at the folder the session was opened in, which is the project root for this file.
+Keep `_sdk/target/` read-only. Configure this in the runtime and verify the source hashes in the check command.
 
 ## Setup: the same project on any machine
 

@@ -48,11 +48,10 @@ def _scaffold(root):
     _git(root, "init", "-q")
     _write(root, ".gitignore", _block("layout.md", "## .gitignore"))
     _write(root, "AGENTS.md", _block("layout.md", "## AGENTS.md"))
-    _write(root, "CLAUDE.md", "@AGENTS.md\n")
-    _write(root, ".claude/rules/boundaries.md", _block("boundaries.md", "## Rule text"))
-    _write(root, ".claude/rules/research.md", _block("records.md", "## The project's research rule"))
-    _write(root, ".claude/rules/methods.md", _block("methods.md", "## The project's methods rule"))
-    _write(root, ".claude/rules/code-organization.md", _block("code-organization.md", "## The project's rule"))
+    _write(root, ".agents/rules/boundaries.md", _block("boundaries.md", "## Rule text"))
+    _write(root, ".agents/rules/research.md", _block("records.md", "## The project's research rule"))
+    _write(root, ".agents/rules/methods.md", _block("methods.md", "## The project's methods rule"))
+    _write(root, ".agents/rules/code-organization.md", _block("code-organization.md", "## The project's rule"))
     for doc in ("docs/README.md", "docs/adr/README.md", "docs/adr/0001-scope-and-layout.md",
                 "docs/journal/2026-01-01-scaffold.md", "docs/findings/.gitkeep"):
         _write(root, doc, "# Doc\n")
@@ -90,9 +89,9 @@ def _cases(check):
             _write(root, "tools/net/net.py", py + "import world\n"),
             _set(check, BOUNDARIES=(("tools/net/**", r"^import world", "net/ never uses world/."),))(root))),
         ("missing path", "agent-text", lambda root: _write(
-            root, ".claude/rules/extra.md", "---\npaths:\n  - \"tools/**\"\n---\n\nSee `docs/missing.md`.\n")),
+            root, ".agents/rules/extra.md", "---\npaths:\n  - \"tools/**\"\n---\n\nSee `docs/missing.md`.\n")),
         ("dead glob", "agent-text", lambda root: _write(
-            root, ".claude/rules/extra.md", "---\npaths:\n  - \"game/server-emu/**\"\n---\n\n# Extra\n")),
+            root, ".agents/rules/extra.md", "---\npaths:\n  - \"game/server-emu/**\"\n---\n\n# Extra\n")),
         ("over budget", "budget", _set(check, ALWAYS_LOADED_BUDGET=10)),
         ("tracked target", "outside-git", lambda root: _git(root, "add", "-f", "_sdk/target/1.0/Game.exe")),
         ("repo without setup line", "outside-git", lambda root: _write(root, "_external/someone/server/README", "x")),
@@ -114,7 +113,7 @@ def _cases(check):
             root, "game/server-emu/src/data/mod.rs", "//! Loads the item tables.\n" + "pub mod items;\n" * 50)),
         ("changed target", "target", lambda root: _write(root, "_sdk/target/1.0/Game.exe", "patched")),
         ("target without hashes", "target", lambda root: _write(root, "_sdk/target/2.0/Game.exe", "newer")),
-        ("target not copied", "warn:target", lambda root: shutil.rmtree(root / "_sdk" / "target" / "1.0")),
+        ("target not copied", "warn:target", lambda root: (root / "_sdk" / "target" / "1.0").rename(root / "_sdk" / "held")),
         *[(f"decompiler name {name}", "decompiled", lambda root, name=name: _write(
             root, "game/server-emu/src/login.rs", f"//! Login.\nlet x = {name};\n"))
           for name in ("FUN_00401000", "sub_401000", "param_1", "local_1c", "undefined4")],
@@ -140,11 +139,10 @@ def main():
     for name, expected, plant in cases:
         for key, value in defaults.items():
             setattr(check, key, value)
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            _scaffold(root)
-            plant(root)
-            fails, warns = check.run(root)
+        root = Path(tempfile.mkdtemp(prefix="check-fixture-"))
+        _scaffold(root)
+        plant(root)
+        fails, warns = check.run(root)
         failed, warned = ({line.split(":")[0] for line in lines} for lines in (fails, warns))
         if expected is None and (fails or warns):
             problems.append(f"{name}: expected a pass, got " + " | ".join(fails + warns))

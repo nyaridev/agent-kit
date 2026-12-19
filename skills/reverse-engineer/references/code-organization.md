@@ -61,7 +61,7 @@ returns its table last).
 
 ## The project's rule
 
-M0 writes this as `.claude/rules/code-organization.md`, with `paths:` covering the code folders that exist (`tools/**`
+M0 writes this as `.agents/rules/code-organization.md`, with `paths:` covering the code folders that exist (`tools/**`
 at first). Each milestone that creates a code folder adds its glob, and each new language adds its skeleton.
 
 ````markdown

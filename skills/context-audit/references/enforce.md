@@ -17,7 +17,7 @@ more code than it costs.
 | "Use pnpm, not npm" and similar | the `packageManager` field, a lockfile check, a preinstall guard |
 | "Run X before you finish" | X joins the one check command, and CI runs it |
 | Paths and commands named in docs must exist | a test that checks every path and script the agent docs name |
-| Generated or vendored folders are read-only | an agent permission that denies edits there (Claude Code: `permissions.deny` in `.claude/settings.json`), plus a CI check that regenerates and compares |
+| Generated or vendored folders are read-only | an agent permission that denies edits there, plus a CI check that regenerates and compares |
 | Commit message format | a `commit-msg` hook or a CI check |
 | Secrets, force-push, destructive commands | permission deny rules or a pre-tool hook, `.gitignore`, a secret scanner in CI |
 

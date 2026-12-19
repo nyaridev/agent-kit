@@ -5,12 +5,8 @@ the rest while they work. Write them in phase 4, after the checks.
 
 ## Where the rules go
 
-| The project uses | Rules folder | How they load |
-|---|---|---|
-| Claude Code (it has `.claude/` or a `CLAUDE.md`, or the user works in Claude Code) | `.claude/rules/architecture/` | Claude Code loads every `.md` in `.claude/rules/`, subfolders included. `paths:` frontmatter limits a file to matching files. |
-| Other agents only | `docs/rules/architecture/` | `AGENTS.md` lists each file and when to read it. |
-
-Use one folder only. Never keep a copy of the same rule in two places.
+Use the project's existing portable rules directory or `.agents/rules/architecture/`. List each topic in
+`AGENTS.md` with its scope. Keep one copy. Keep runtime configuration separate.
 
 ## The rule files
 
@@ -35,10 +31,9 @@ They come from the third design pass. Each one is a few numbered steps that name
 3. Talk to other systems only through events in `src/core/events.ts`, never by importing them.
 ```
 
-### Path-scoped rules (Claude Code)
+### Path-scoped rules
 
-A rule file that applies only to some files starts with `paths:` frontmatter, so it loads only while the agent works
-on matching files:
+A rule file that applies only to some files starts with `paths:` frontmatter, to document its scope. Route matching tasks through `AGENTS.md`:
 
 ```markdown
 ---
@@ -76,25 +71,22 @@ Every always-loaded line costs tokens in every session, and every copied fact ca
 
    | Rules | Applies to |
    |---|---|
-   | `.claude/rules/architecture/overview.md` | everything |
-   | `.claude/rules/architecture/code-organization.md` | `src/**` |
+   | `.agents/rules/architecture/overview.md` | everything |
+   | `.agents/rules/architecture/code-organization.md` | `src/**` |
 
    Decisions, their reasons and the milestone plan: `docs/adr/README.md`.
    ```
 
    It points to the files and repeats nothing they say, not even the direction. The check command goes with the
    project's other commands.
-2. **`CLAUDE.md`** (Claude Code projects): it must contain `@AGENTS.md`. Create it with that line, or add the line at
-   the top of an existing one.
+2. Verify that every task has a route to its rules, including in nested projects.
 3. Run the check command: the agent-text check confirms every path in `AGENTS.md`, the overview and the rules exists.
 
 ## Replacing old rules
 
 For an existing project that already has architecture, design, structure or code-style rules:
 
-1. **Find them** in phase 1: rules folders, `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `.cursor/rules/`,
-   `.github/copilot-instructions.md`, `CONTRIBUTING.md`, and architecture docs in `docs/`. Note each file's size and
-   how it loads.
+1. **Find them** in phase 1. Inventory `AGENTS.md`, existing rules, contribution guidance and design docs.
 2. **Sort every architecture line.** Open the code or config a line talks about before you call it:
 
    | Class | The line… | What happens |

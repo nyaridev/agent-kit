@@ -1,13 +1,12 @@
 ---
 name: architect
-description: Plan a project's architecture as ADRs in docs/adr/, turn every rule a machine can check into an automated check, keep the agent rules short, then build or migrate it one approved milestone at a time. Use when starting a new project; when asked to design, plan, restructure or clean up a project's architecture or structure; when writing ADRs or architecture checks; or when the rules have drifted from the code or a codebase has grown messy and needs a clear direction.
+description: Plan a project's architecture as ADRs in docs/adr/, automate meaningful checks, keep the agent rules short, then build or migrate it one approved milestone at a time. Use when starting a new project; when asked to design, plan, restructure or clean up a project's architecture or structure; when writing ADRs or architecture checks; or when the rules have drifted from the code or a codebase has grown messy and needs a clear direction.
 argument-hint: "[what to build, or what to restructure]"
 ---
 
 # Architect
 
-Turns a project idea or an existing codebase into a clear architecture: a few ADRs, checks that enforce every rule a
-machine can, a short set of rules for the rest, and a milestone plan that is built one approved milestone at a time.
+Turns a project idea or an existing codebase into a clear architecture: a few ADRs, checks for recurring risks, a short set of rules for the rest, and a milestone plan that is built one approved milestone at a time.
 
 ## Principles
 
@@ -20,7 +19,7 @@ machine can, a short set of rules for the rest, and a milestone plan that is bui
   Before any job that repeats, count what it will cost and pay the startup once: one process walks every case, never
   one launch per case. When a method turns out slow, stop, find a faster one and record it
   (`references/methods.md`).
-- **A check beats a sentence.** Whatever a linter, type, test or script can enforce becomes that check, proved to fail
+- **A check beats a sentence.** Automate repeatable, meaningful failure cases with the cheapest existing tool, proved to fail
   on a planted mistake, with a failure message that names the fix (`references/checks.md`). Agents skim prose; they
   can't skim past a failing check.
 - **Every line earns its place.** Each fact lives once: reasons in the ADRs, limits in the checks, the rest in the
@@ -44,8 +43,7 @@ machine can, a short set of rules for the rest, and a milestone plan that is bui
 ## 1. Understand
 
 - **New project:** from the request, settle what it does, its platform and stack, who uses it, and its rough size.
-- **Existing project:** read the README, `AGENTS.md`/`CLAUDE.md`, every rules folder (`.claude/rules/`,
-  `.cursor/rules/`, `.cursorrules`, `.github/copilot-instructions.md`), `docs/`, any existing ADRs, the folder tree,
+- **Existing project:** read the README, `AGENTS.md`, project rules, docs, existing ADRs, the folder tree,
   the package manifests, and the line counts of the largest source files. Note what the code does well and what hurts,
   and how it is built and tested and how long that takes: a slow loop is a design problem to fix. Read the tree,
   manifests and counts first, then only the files a decision depends on.
@@ -77,7 +75,7 @@ It's ready to show when:
 - three realistic future additions (a new feature, a new system or screen, a new data source or platform) each land
   in one obvious place without touching unrelated modules. They become the "How to add" recipes in the rules;
 - each part can be checked without starting the whole program (`references/methods.md` → Design for a fast check);
-- each rule has its form: a check when a machine can tell right from wrong, text only when it can't
+- each rule has its form: a check when repeatable and proportionate, text only when it can't
   (`references/checks.md`).
 
 Settle on one recommended design. Don't hand the user a menu: other options go in each ADR's "Options considered".
@@ -93,7 +91,7 @@ not into this message, and every list below is one short line per item. Show in 
 3. **Decisions:** one line per ADR: title, the decision, and its main trade-off.
 4. **Checks:** the one command, then one line per check: what it fails on and what runs it (`references/checks.md`).
    For an existing project, one more line: what goes on the allowlist and which milestones clear it.
-5. **Rules:** one line per rule file, by its full path (`.claude/rules/architecture/overview.md`…): what it covers and
+5. **Rules:** one line per rule file, by its full path (`.agents/rules/architecture/overview.md`…): what it covers and
    which files it applies to. Always include `overview.md` and `code-organization.md` (`references/rules-wiring.md`).
    Rules hold only what the checks can't catch.
 6. **Replacements** (existing projects): the old architecture lines by class: dropped as restated or stale, turned

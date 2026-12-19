@@ -1,6 +1,6 @@
 ---
 name: context-audit
-description: Audit a repo's agent-facing text (AGENTS.md, CLAUDE.md, rules, Copilot instructions, skills, agent docs). Deletes what restates the code or is written for older models, turns every rule a machine can check into a lint, test or permission, then proves with a blinded ablation eval which remaining text helps agents. Use when the user wants agent instructions or skills pruned, trimmed, cleaned up or measured, asks whether agents need them or which are worth their tokens, or wants rules turned into lints or tests, even if they don't say "audit".
+description: Audit a repo's agent-facing text (AGENTS.md, rules, skills, agent docs). Flags what restates the code or is written for older models, turns every rule a machine can check into a lint, test or permission, then optionally measures with a blinded evaluation which remaining text helps agents. Use when the user wants agent instructions or skills pruned, trimmed, cleaned up or measured, asks whether agents need them or which are worth their tokens, or wants rules turned into lints or tests, even if they don't say "audit".
 argument-hint: "[repo or folder to audit]"
 ---
 
@@ -31,8 +31,7 @@ what the code already says goes, and the rest stays only if a blinded eval shows
 
 - A git repo with a clean working tree, so every change can be reverted and the eval runs on a commit.
 - Python 3.10 or later for `scripts/` (standard library only). `python scripts/selftest.py` checks them in seconds.
-- For phase 4, an agent CLI that runs a prompt headless in a folder and writes a tool-call transcript. Claude Code's
-  `claude -p` is the default (`references/ablation.md` → Agent command). Subagents of the current session don't
+- For phase 4, an agent CLI that runs a prompt headless in a folder and writes a tool-call transcript. Supply an approved isolated adapter. Subagents of the current session don't
   qualify: they inherit its context and return only a summary. Without a transcript the leak audit can't run, and the
   report says so.
 
@@ -57,7 +56,7 @@ skill's folder.
    paragraph, code block). Load classes: `references/classify.md`.
 3. Settle the scope. Leave out product text, fixtures and vendored files with `--exclude`, add agent docs the scan
    missed with `--include`, and scan again. Text from outside the repo that loads in every session (the user's own
-   rules, a parent folder's `CLAUDE.md`) isn't in scope: name it in the report as constant context.
+   rules, a parent folder's `AGENTS.md`) isn't in scope: name it in the report as constant context.
 4. Classify every claim (`references/classify.md`): `restates`, `stale`, `enforce`, `guardrail`, `crutch`, `judgment`
    or `out`.
    Open the file, config or command a claim talks about before you call it. Write `classes.txt` beside `claims.tsv`,
@@ -75,13 +74,15 @@ Approval covers this phase. Follow `references/enforce.md`:
 2. **Prove each check bites.** Plant a violation, see the check fail with a message that says what to do, then revert
    the plant.
 3. **Then delete the prose** the checks replace, every copy of it (the same rule often sits in `AGENTS.md`,
-   `.cursorrules` and a skill). Delete restated and stale claims; fix a stale one only when its judgment still holds.
+   `.agents/rules/style.md` and a skill). Delete restated and stale claims; fix a stale one only when its judgment still holds.
    Rewrite each crutch as its goal and a completion criterion, or delete it.
 4. **Shrink the root.** The always-loaded file keeps the check command, the guardrails, judgment that applies to every
    task, and pointers. Domain judgment moves to a path-scoped rule or the skill that needs it.
 5. Run the check command; it must pass. Follow the project's own rule for removed files (some keep them in a dump
    folder); otherwise git history keeps them. Suggest a commit message and ask the user to commit: phase 3 snapshots a
    commit.
+
+Before any trial or setup command, obtain approval for the tools, count, cost and isolation. Use a fresh run directory.
 
 ## 3. Pre-register
 
@@ -103,7 +104,7 @@ Write the plan before any run, in a run folder outside the repo (under the syste
    per-task medians. List in `covered` the on-demand files the tasks need: one never opened in any full run goes too.
    Text no task exercises can't win, so the rule drops it: name it at gate 2.
 4. **Count the cost:** tasks × 3 conditions × 3 replicates agent runs, plus one judge call per run.
-5. Run `python <skill>/scripts/ablate.py prepare <run>/prereg.json`. It snapshots each condition from the commit,
+5. Run `python <skill>/scripts/ablate.py prepare --approved-isolated <run>/prereg.json`. It snapshots each condition from the commit,
    checks they differ only in the text under test, checks each task's probes fail before the task and pass on the
    reference, and locks every input by hash.
 6. Present gate 2 (`references/ablation.md` → Gate 2 report) and ask for approval. It covers a pilot run and, if the
@@ -111,14 +112,14 @@ Write the plan before any run, in a run folder outside the repo (under the syste
 
 ## 4. Ablate
 
-1. `ablate.py run <prereg> --pilot` runs the full condition once. Check its transcript, diff and probes look sane, then
+1. `ablate.py run --approved-isolated <prereg> --pilot` runs the full condition once. Check its transcript, diff and probes look sane, then
    scale its cost and time to the full run. If the total would beat the estimate by more than half, stop and ask.
-2. `ablate.py run <prereg>` runs the rest in random order, each in a fresh copy outside the run folder. Running it
+2. `ablate.py run --approved-isolated <prereg>` runs the rest in random order, each in a fresh copy outside the run folder. Running it
    again resumes and retries failed runs.
 3. `ablate.py audit <prereg>` writes `audit.md`: which text files each run opened, reads outside its copy, and any
    difference in starting context (tools, skills, MCP servers) besides the text under test. A leak that could sway the
    result goes in the report; a bad one means fixing the setup and starting over from `prepare`.
-4. `ablate.py grade <prereg>` strips each diff of hashes, run names and changes to the text under test, shuffles them,
+4. `ablate.py grade --approved-isolated <prereg>` strips each diff of hashes, run names and changes to the text under test, shuffles them,
    and has the judge model (never the agent's model) score each one alone against the rubric.
 5. `ablate.py score <prereg>` refuses if anything locked changed, then unblinds, applies the rule, and writes
    `scorecard.md` and `verdict.json`.

@@ -1,7 +1,6 @@
 # AGENTS.md — Agent Kit
 
-Guide for AI agents (Claude Code, Cursor, Codex…) working in this repo. In Claude Code, the workspace and category
-rules load from the `CLAUDE.md` files above this folder; this file covers only what's specific here.
+Shared procedures for agents. Follow the parent category rules and the contribution guidance below.
 
 ## What this is
 
@@ -21,7 +20,7 @@ source that gets copied out (`README.md` → Install).
 ## Rules
 
 - **Universal.** Skills are shared with other people, so they name no machine, user, drive, workspace folder or
-  personal project. Paths are relative to the project the skill works in (`docs/adr/`, `.claude/rules/`).
+  personal project. Paths are relative to the project the skill works in (`docs/adr/`, `.agents/rules/`).
 - **Self-contained.** A skill folder works when copied alone: it links only to files inside itself.
 - **Portable scripts.** A skill's scripts use the Python standard library only, and `scripts/selftest.py` checks them
   in one run that prints the failures and one summary line.

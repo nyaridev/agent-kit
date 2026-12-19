@@ -2,7 +2,7 @@
 
 Reverse engineering for study, interoperability, preservation, modding and local play is widely practised; breaking
 protections or harming a live service is not. These rules keep the project on the right side of that line. Copy the
-rule text below into the project's `.claude/rules/boundaries.md` in M0.
+rule text below into the project's `.agents/rules/boundaries.md` in M0.
 
 When a request crosses one of these lines, say which one, don't do that part, and offer the route that gets the user
 what they need without it (usually a local server or an offline copy).

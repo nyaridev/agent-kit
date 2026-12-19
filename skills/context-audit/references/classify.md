@@ -6,11 +6,11 @@ When a file reaches an agent's context decides what it costs. `inventory.py scan
 
 | Load | Reaches the agent | Files |
 |---|---|---|
-| `always` | in every session | root `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.windsurfrules`; `.github/copilot-instructions.md`; `.claude/rules/` files without `paths:`; Cursor rules with `alwaysApply: true`; files these `@import`; every skill's and subagent's `description` |
-| `folder` | while the agent works in that folder | nested `AGENTS.md` and `CLAUDE.md` |
-| `path` | while matching files are touched | `.claude/rules/` with `paths:`, `.cursor/rules/` with `globs:`, `.github/instructions/` with `applyTo:` |
+| `always` | at startup where supported | root `AGENTS.md` and discovered skill descriptions |
+| `folder` | while working in a folder | nested `AGENTS.md` |
+| `path` | by task routing | `.agents/rules/` with `paths:` |
 | `skill` | when the skill triggers | `SKILL.md` bodies |
-| `on-call` | when a command or subagent is called | `.claude/commands/`, `.claude/agents/` bodies |
+| `on-call` | when a command or subagent is called | `.agents/commands/`, `.agents/agents/` bodies |
 | `on-demand` | only when an agent opens it | skill references, `docs/`, `ARCHITECTURE.md`, `CONTRIBUTING.md` |
 | `record` | not instructions, so no claims are split out | ADRs and decision logs |
 
@@ -24,7 +24,7 @@ on-demand text misleads whoever opens it.
 - **Fixtures and test data** (`evals/`, `fixtures/`, `testdata/`): the scan skips them.
 - **Vendored and third-party files**, and folders a framework owns.
 - **Records:** ADRs and changelogs hold the reasons. Only check that no always-loaded file imports them.
-- **Context from outside the repo** (the user's own rules, a parent folder's `CLAUDE.md`): it loads in every
+- **Context from outside the repo** (the user's own rules, a parent folder's `AGENTS.md`): it loads in every
   condition, so the report names it as a constant.
 
 ## Claim classes
@@ -49,10 +49,9 @@ How to decide:
 - **Be strict about judgment.** Most style rules are a formatter or linter setting. A rule is judgment only when two
   careful engineers could disagree about a given change.
 - **A crutch can hide a judgment.** "Be extra careful with migrations" carries a real point (migrations can lose
-  data): keep that as judgment in one plain line, and drop the booster. In Claude Code, `/doctor prompt-audit` is a
-  quick first pass for crutches.
+  data): keep that as judgment in one plain line, and drop the booster.
 
-| Claim | Class | Why |
+| Claim || Claim | Class | Why |
 |---|---|---|
 | "This is a Next.js 14 app in TypeScript." | `restates` | `package.json` and `tsconfig.json` say so |
 | "Run tests with `make test`." (there's no Makefile) | `stale` | the command fails |
@@ -71,7 +70,7 @@ One line per claim or range of claims from `claims.tsv`: the ids, the class, the
 1 out title and intro
 2-6 restates layout table matches the tree
 7 stale says `npm test`; package.json has only `vitest`
-8,14 enforce no console.log: eslint no-console (same rule in AGENTS.md and .cursorrules)
+8,14 enforce no console.log: eslint no-console (same rule in AGENTS.md and .agents/rules/style.md)
 9 guardrail never push to main
 10-12 judgment
 ```

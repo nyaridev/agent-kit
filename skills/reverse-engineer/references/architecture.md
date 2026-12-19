@@ -61,7 +61,7 @@ Before any of the folder's code, in this order:
    plant.
 2. **The ADR** (`records.md`), for a part: the context from the findings and the map, the decision with its modules
    and which may use which, the options considered, and a "Later" consequence for each walkthrough.
-3. **The rule** `.claude/rules/<folder>.md`, with `paths:` for the folder: what each module owns, where new things go,
+3. **The rule** `.agents/rules/<folder>.md`, with `paths:` for the folder: what each module owns, where new things go,
    how it's tested, and the "How to add" recipe. The allowed dependencies are in the check, the reasons in the ADR;
    the rule repeats neither. Add its row to `AGENTS.md` → Rules, and the folder's row to → Folders.
 4. **The skeleton:** the build file, an entry point that runs, each module as its header comment until its code

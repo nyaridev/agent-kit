@@ -86,7 +86,7 @@ you this easily as part of it.
 | For | Territories and words already taken by the second wave |
 |---|---|
 | Sorting, filing, organizing tools | rail yards (Shunter, Pointsman, Points), warehouses (Putaway, Picker), the home's storage spots (Mudroom, Pigeonhole, Cubby), herding dogs (Kelpie, Comeby), the bowerbird, house spirits (Hob, Brownie, Tomte, Heinzel), mining screens (Trommel, Sluice, Riffle), pebble-sorting beaches (Chesil), hotel staff (Bellhop, Valet, Concierge) |
-| Notes and knowledge tools | Marginalia, Commonplace, Scrapbook, Zettel, Palimpsest, Folio, Codex |
+| Notes and knowledge tools | Marginalia, Commonplace, Scrapbook, Zettel, Palimpsest, Folio |
 | Dark fantasy characters | the weir and the millrace for river things, the anchoress, the mortsafe, quicklime, the headsman, a watchmaker's ébauche, "Quarter-Past" for clockwork |
 
 Famous fiction names that drafts reuse as if they were new: Frostmourne, Stormbringer, Dawnbreaker, Oathkeeper,

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Use portable rules in architect, reverse-engineer and naming. Keep simple naming requests short.
+- Include shared knowledge in context-audit and require explicit isolation for trials. Preserve earlier runs.
+
+## Unreleased
+
 - All skills: shorter descriptions, kept to what each does and the kinds of request that call it.
 - `naming`: says what the names must pass, not how to think. No more "in your reasoning", "in your head" or quotas
   (15–30 specifics, 6–10 territories, 30–50 candidates); the default tiers, kill pass, default test, scores, set checks
@@ -13,7 +18,7 @@
 - `context-audit`: a `crutch` class for text written for older models (boosters, verification rituals, per-step
   reviews, reasoning scaffolds, fixed step orders, required or banned delegation, hidden budgets, approval gates over
   whole categories), rewritten as a goal and a completion criterion or deleted. `inventory.py` accepts it, and gate 1
-  lists the crutches. Mentions Claude Code's `/doctor prompt-audit` as a quick first pass.
+  lists the crutches. Includes a quick initial review.
 
 - `reverse-engineer`: lessons from other reverse-engineering skills and projects, rebuilt in this skill's own words
   (ideas from rehan-remade/universal-modder, Speedrunlab/reverse-engineer-anything-self-learning-loop,
@@ -71,7 +76,7 @@
   full count, going back for more when the clash search kills some.
 - Repo: README banners (`assets/brand/`, dark and light) and a shorter README.
 - `reverse-engineer`: first version. Plan first, then M0 scaffold (one repo; `docs/adr`, `findings`, `journal`,
-  `sources.md`; git-ignored `_sdk/`, `_data/`, `_external/`; `.claude/rules` and root launchers), M1 recon ending with
+  `sources.md`; git-ignored `_sdk/`, `_data/`, `_external/`; `.agents/rules` and root launchers), M1 recon ending with
   the route and language question, then one approved milestone at a time. Boundaries: local only, no DRM or anti-cheat
   bypass, nothing proprietary in git.
 - `reverse-engineer`: rebuildable on any machine. `setup.bat` fetches `_external/` repos at pinned commits and
@@ -86,7 +91,7 @@
 - `reverse-engineer`: the cheapest method that proves it (`references/methods.md`). Before a job that repeats, the
   agent counts its cost and pays the startup once (one session walks every screen, file or packet, never one launch
   per item), tries 3 items first, and uses the cheapest check that can prove the milestone. A slow method is stopped
-  and replaced. Projects get `.claude/rules/methods.md`, a table of the fastest known way to do each recurring job;
+  and replaced. Projects get `.agents/rules/methods.md`, a table of the fastest known way to do each recurring job;
   recon notes each tool's headless mode and how the target can be tested in one run; lessons that fit any target are
   offered as a row for the skill itself. New test case `many-screens-check`.
 - `reverse-engineer`: recon ends with a system map (`docs/findings/overview.md` → Systems: each system, what it

@@ -68,7 +68,7 @@ Settle these from the request and, when the user gives a path, from a read-only 
 - **The language** for new code, if the user named one.
 - **What exists already:** an earlier project folder, community servers, extractors, wikis. If the project folder
   exists, read its `AGENTS.md`, `docs/` and journal first and continue from there instead of starting over. What it
-  lacks becomes the first steps of the next milestone: `.claude/rules/methods.md`, a system map in
+  lacks becomes the first steps of the next milestone: `.agents/rules/methods.md`, a system map in
   `docs/findings/overview.md` (then re-cut the remaining milestones from it), `check.bat` with what already breaks it on
   an allowlist (`references/checks.md` → Existing projects), and a design for each code folder that has none.
 
@@ -99,9 +99,9 @@ Follow `references/layout.md`:
 
 1. `git init` in the project root; write `.gitignore` first, so nothing heavy is ever staged, and `.gitattributes`,
    which keeps launchers in the CRLF line endings Windows needs.
-2. `AGENTS.md` (target table, folder map of what exists, run table, rules table) and `CLAUDE.md`. Folders for later
+2. `AGENTS.md` (target table, folder map of what exists, run table, rules table). Folders for later
    go in ADR-0001 only, so every path `AGENTS.md` names exists.
-3. `.claude/rules/` (boundaries, research, methods, code-organization) and `.claude/settings.json`.
+3. `.agents/rules/` (boundaries, research, methods, code-organization) and local read-only safeguards.
 4. `docs/`: `README.md`, `adr/README.md` with the milestone tracker, `adr/0001-scope-and-layout.md`, `findings/`,
    the first journal entry, `sources.md` (`references/records.md`).
 5. The git-ignored folders: `_sdk/`, `_data/`, `_external/`. Copy the target into `_sdk/target/<version>/` when the
@@ -166,7 +166,7 @@ planted mistake, then the ADR, the rule and the skeleton.
    data a milestone uses into data files in the code folder with a converter, not by hand. Code follows
    `references/code-organization.md`.
 4. Watch the cost as you go. When a step is mostly startup, or you wait on it a third time, or the user says it's
-   slow, stop and find a faster method before continuing, then put it in `.claude/rules/methods.md`. When the same
+   slow, stop and find a faster method before continuing, then put it in `.agents/rules/methods.md`. When the same
    failure comes back a third time, stop trying fixes: write down what you know, then test one guess at a time.
 5. Give each runnable thing a launcher in the root (`references/layout.md` → Launchers) and a row in `AGENTS.md`.
 6. **Done checks:** `check.bat` passes, with its allowlist no longer than before; every behaviour of the system has

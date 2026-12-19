@@ -4,11 +4,11 @@
 Every command takes the pre-registration file (references/ablation.md has its format). Its folder is the run folder:
 it sits outside the repo and holds everything the commands write.
 
-  python ablate.py prepare PREREG          one snapshot per condition, checked to differ only in text under test;
+  python ablate.py prepare PREREG --approved-isolated          one snapshot per condition, checked to differ only in text under test;
                                            probes checked against the reference; every input file locked by hash
-  python ablate.py run PREREG [--pilot]    every task x condition x replicate in a fresh copy, then its probes
+  python ablate.py run PREREG --approved-isolated [--pilot]    every task x condition x replicate in a fresh copy, then its probes
   python ablate.py audit PREREG            which text files each run opened, reads outside its copy, context leaks
-  python ablate.py grade PREREG            strip and shuffle the diffs, then score each one with the judge
+  python ablate.py grade PREREG --approved-isolated            strip and shuffle the diffs, then score each one with the judge
   python ablate.py score PREREG            check the lock, unblind, apply the prune rule: scorecard.md, verdict.json
 """
 from __future__ import annotations
@@ -23,7 +23,7 @@ import re
 import secrets
 import shutil
 import signal
-import stat
+import contextlib
 import statistics
 import subprocess
 import sys
@@ -97,6 +97,10 @@ def problems(cfg: dict) -> list:
     if errs:
         return errs
     names = [c.get("name") for c in cfg["conditions"]]
+    if any(not isinstance(n, str) or not re.fullmatch("[A-Za-z0-9][A-Za-z0-9_-]*", n) for n in names):
+        errs.append("use single-component condition names")
+    if any(not safe_entry(p) for p in cfg["text_files"]):
+        errs.append("invalid text file path")
     if len(names) < 2 or len(set(names)) != len(names) or not all(names):
         errs.append("need two or more conditions with distinct names, smallest first")
     if cfg["agent"].get("model") and cfg["agent"].get("model") == cfg["judge"].get("model"):
@@ -162,7 +166,7 @@ def check_lock(cfg: dict) -> dict:
 def run_proc(cmd, cwd, timeout, stdin=None, stdout=None, stderr=None, shell=False, env=None):
     """Run a process; return (exit code, captured stdout), with code None when it timed out and its tree was killed."""
     group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
-    p = subprocess.Popen(cmd, cwd=cwd, shell=shell, env=env, stdin=PIPE if stdin is not None else subprocess.DEVNULL,
+    p = subprocess.Popen(cmd, cwd=cwd, shell=shell, env=env if env is not None else agent_env(), stdin=PIPE if stdin is not None else subprocess.DEVNULL,
                          stdout=stdout or subprocess.DEVNULL, stderr=stderr or subprocess.DEVNULL, **group)
     try:
         out, _ = p.communicate(stdin, timeout=timeout)
@@ -184,12 +188,17 @@ def git(cwd, *args, env=None) -> bytes:
     return r.stdout
 
 
-def rmtree(path: Path) -> None:
-    def writable(func, p, *_):
-        os.chmod(p, stat.S_IWRITE)  # git marks its objects read-only, which stops a plain rmtree on Windows
-        func(p)
+def retain(path: Path) -> None:
+    """Keep earlier snapshots and incomplete runs for review."""
     if path.exists():
-        shutil.rmtree(path, **({"onexc": writable} if sys.version_info >= (3, 12) else {"onerror": writable}))
+        if path.is_symlink() or getattr(path, "is_junction", lambda: False)():
+            raise Fail("refusing a linked run directory")
+        path.rename(path.with_name(path.name + "-previous-" + secrets.token_hex(8)))
+
+
+def safe_entry(name: str) -> bool:
+    return bool(name) and all(re.fullmatch(r"[a-zA-Z0-9._-]+", part) and not part.endswith(".")
+                              for part in name.split("/"))
 
 
 def tail(data: bytes, n: int = 2000) -> str:
@@ -210,19 +219,19 @@ def extract(repo: Path, commit: str, dest: Path) -> None:
 
 
 def build(cfg: dict, base: Path, cond: dict, dest: Path) -> None:
-    shutil.copytree(base, dest)
-    for path in cond.get("drop", []):
-        target = dest / path
-        if target.is_dir():
-            shutil.rmtree(target)
-        elif target.is_file():
-            target.unlink()
-        else:
-            raise Fail(f"condition {cond['name']}: {path} is not in the base commit")
-        parent = target.parent
-        while parent != dest and not any(parent.iterdir()):  # an empty .claude/skills/ would hint at what was dropped
-            parent.rmdir()
-            parent = parent.parent
+    # Construct just the retained tree. Never remove anything from a snapshot.
+    dropped = cond.get("drop", [])
+    for path in [*dropped, *cond.get("replace", {})]:
+        if not safe_entry(path) or not (base / path).exists():
+            raise Fail(f"invalid or missing snapshot entry: {path}")
+    dest.mkdir()
+    for item in base.rglob("*"):
+        rel = item.relative_to(base)
+        if item.is_symlink() or getattr(item, "is_junction", lambda: False)():
+            raise Fail("snapshot contains a link")
+        if item.is_file() and not under(rel.as_posix(), dropped):
+            (dest / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(item, dest / rel)
     for path, src in cond.get("replace", {}).items():
         (dest / path).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(at(cfg, src), dest / path)
@@ -269,7 +278,7 @@ def make_copy(cfg: dict, snapshot: Path, task: dict, dest: Path) -> str:
         if code != 0:
             raise Fail(f"setup for task {task['id']} failed ({'timed out' if code is None else code}): {tail(out, 600)}")
     git(dest, "add", "-A")
-    git(dest, "commit", "-q", "--no-verify", "--allow-empty", "-m", "base", env={**os.environ, **FIXED_GIT})
+    git(dest, "commit", "-q", "--no-verify", "--allow-empty", "-m", "base", env={**agent_env(), **FIXED_GIT})
     return git(dest, "rev-parse", "HEAD").decode().strip()
 
 
@@ -284,7 +293,8 @@ def run_probes(cfg: dict, task: dict, repo: Path) -> list:
 
 
 def agent_env() -> dict:
-    return {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}  # lets `claude -p` start inside a Claude Code session
+    allowed = {"PATH", "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL"}
+    return {k: v for k, v in os.environ.items() if k.upper() in allowed}
 
 
 def command(spec: dict, prompt: str):
@@ -339,7 +349,7 @@ def prepare(cfg: dict) -> None:
         raise Fail("the repo has uncommitted changes: snapshots come from a commit, so commit the pruned state first")
     commit = git(repo, "rev-parse", "--verify", cfg["base"] + "^{commit}").decode().strip()
     snaps = cfg["_dir"] / "snapshots"
-    rmtree(snaps)
+    retain(snaps)
     extract(repo, commit, snaps / "_base")
     base = listing(snaps / "_base")
     named = [*cfg["text_files"], *cfg.get("protected", []), *cfg.get("protected_text", {})]
@@ -366,7 +376,6 @@ def prepare(cfg: dict) -> None:
         if lost:
             raise Fail(f"condition {cond['name']} lost guardrail lines from protected_text:\n  " + "\n  ".join(lost))
         sizes[cond["name"]] = sum(n for p, n in now.items() if under(p, cfg["text_files"]))
-    rmtree(snaps / "_base")
     largest = snaps / cfg["conditions"][-1]["name"]
     for task in cfg["tasks"]:
         if task.get("probes"):
@@ -399,7 +408,7 @@ def check_probes(cfg: dict, task: dict, snapshot: Path) -> str:
                 git(work / "w", "apply", "--whitespace=nowarn", str(at(cfg, patch)))
             got[label] = sum(p["points"] for p in run_probes(cfg, task, work / "w") if p["passed"])
         finally:
-            rmtree(work)
+            pass  # Keep the isolated copy for inspection.
     if got["before"] >= full:
         raise Fail(f"task {task['id']}: every probe passes before the task is done, so they can't tell runs apart")
     if got["reference"] < full:
@@ -447,7 +456,11 @@ def finished(cfg: dict, rid: str) -> bool:
 
 def one_run(cfg: dict, rid: str, info: dict) -> dict:
     out = cfg["_dir"] / "runs" / rid
-    rmtree(out)
+    if not re.fullmatch("[0-9a-f]{8}", rid) or not safe_entry(info["cond"]):
+        raise Fail("invalid trial key")
+    if out.parent.resolve() != out.parent:
+        raise Fail("linked run output")
+    retain(out)
     out.mkdir(parents=True)
     task = next(t for t in cfg["tasks"] if t["id"] == info["task"])
     # The copy lives apart from the run folder, so an agent that looks around can't find the probes or the key.
@@ -468,7 +481,11 @@ def one_run(cfg: dict, rid: str, info: dict) -> dict:
         git(repo, "add", "-A")
         (out / "diff.patch").write_bytes(git(repo, "diff", "--cached", "--no-color", "--no-ext-diff", base))
         for pattern in task.get("artifacts", []):
+            if Path(pattern).is_absolute() or ".." in Path(pattern).parts:
+                raise Fail("artifact path outside the trial")
             for f in (f for f in repo.glob(pattern) if f.is_file()):
+                if not f.resolve().is_relative_to(repo.resolve()):
+                    raise Fail("linked artifact outside the trial")
                 dest = out / "artifacts" / f.relative_to(repo)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(f, dest)
@@ -477,7 +494,6 @@ def one_run(cfg: dict, rid: str, info: dict) -> dict:
         m["error"] = f"{type(e).__name__}: {e}"
     finally:
         (out / "metrics.json").write_text(json.dumps(m, indent=2), encoding="utf-8")
-        rmtree(work)
     return m
 
 
@@ -662,7 +678,7 @@ def judge(cfg: dict, task: dict, bundle: str) -> dict:
                                                   for r in rubric), example=example)
     cmd, stdin = command(cfg["judge"], prompt)
     raw = b""
-    with tempfile.TemporaryDirectory(prefix="ca-", ignore_cleanup_errors=True) as empty:  # nothing to read but the prompt
+    with contextlib.nullcontext(tempfile.mkdtemp(prefix="ca-")) as empty:  # nothing to read but the prompt
         for _ in range(2):
             _, raw = run_proc(cmd, empty, cfg["judge"].get("timeout", 600), stdin, PIPE, env=agent_env())
             parsed = parse_judge(raw.decode("utf-8", errors="replace"), rubric)
@@ -824,9 +840,12 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["prepare", "run", "audit", "grade", "score"])
     ap.add_argument("prereg")
-    ap.add_argument("--jobs", type=int, default=3, help="runs or judge calls at once (default 3)")
+    ap.add_argument("--jobs", type=int, default=1, help="runs or judge calls at once (default 1)")
     ap.add_argument("--pilot", action="store_true", help="run: only one run of the largest condition on the first task")
+    ap.add_argument("--approved-isolated", action="store_true", help="confirm explicit approval and an isolated environment")
     args = ap.parse_args(argv)
+    if args.command in {"prepare", "run", "grade"} and not args.approved_isolated:
+        ap.error("requires explicit approval and an isolated environment (--approved-isolated)")
     cfg = load(args.prereg)
     try:
         if args.command == "prepare":

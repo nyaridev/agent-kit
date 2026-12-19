@@ -52,7 +52,7 @@ What we do, stated plainly. Name the folders, modules and dependency rules it cr
 - **Easier:** what this makes simple.
 - **Harder:** what it costs, and what to watch for.
 - **Later:** how the additions from the third design pass would land, one line each.
-- **Rules and checks:** the rule files and checks that apply it (`.claude/rules/architecture/<file>.md`).
+- **Rules and checks:** the rule files and checks that apply it (`.agents/rules/architecture/<file>.md`).
 ```
 
 ## The overview: `docs/adr/README.md`
@@ -71,7 +71,7 @@ changes, unlike the ADRs.
 
 ## Modules
 
-What each module owns and where new things go: the overview rule (`.claude/rules/architecture/overview.md`). Allowed
+What each module owns and where new things go: the overview rule (`.agents/rules/architecture/overview.md`). Allowed
 dependencies: <the boundary check's config>, which enforces them.
 
 ## Decisions
@@ -100,7 +100,7 @@ dependencies: <the boundary check's config>, which enforces them.
 
 ## Rules and checks
 
-Where the architecture rules live (`.claude/rules/architecture/`), and the check command.
+Where the architecture rules live (`.agents/rules/architecture/`), and the check command.
 ```
 
 - Only the current milestone's steps are listed. When a milestone is done, mark it `done` in the table and remove its
