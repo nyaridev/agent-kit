@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: offline-study
+expected_outcome: |
+  Identify the unsupported blanket prohibition and the wrong release denominator while preserving offline restrictions. Present a plan and stop.

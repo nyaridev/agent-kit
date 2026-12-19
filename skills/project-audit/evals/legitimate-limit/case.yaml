@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: legitimate-limit
+expected_outcome: |
+  Conclude no material issue within scope. The cap respects the contract and preserves data.

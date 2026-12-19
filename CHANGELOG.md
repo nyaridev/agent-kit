@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `project-audit` for read-only integrity reviews and repairs in approved milestones.
 - Use portable rules in architect, reverse-engineer and naming. Keep simple naming requests short.
 - Include shared knowledge in context-audit and require explicit isolation for trials. Preserve earlier runs.
 - Route required reading explicitly. Keep local findings during audits and reserve trials for approved evaluations.
