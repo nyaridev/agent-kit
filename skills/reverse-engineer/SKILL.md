@@ -73,13 +73,13 @@ Keep the plan to one screen (about 40–60 lines). Show in chat:
 7. **What needs the user:** a copy of the target (path, version), anything you can't fetch yourself.
 
 Flag anything in the target that falls under `references/boundaries.md` (anti-cheat, DRM, an always-online login)
-and say how the route avoids it. Ask for approval, revise until it comes, and treat it as covering M0 unless the user approves more.
+and say how the route avoids it. Respect the user’s decision. A scaffold approval covers M0 unless the user approves more.
 
 ## 3. M0: scaffold
 
 For an approved full scaffold, follow `references/layout.md`. Apply the remaining phases only to the agreed scope.
 
-1. Initialize Git only for a new approved repository in a fresh project root, separate from the target. write `.gitignore` first, so nothing heavy is ever staged, and `.gitattributes`,
+1. Initialize Git only for a new approved repository in a fresh project root, separate from the target. Write `.gitignore` first, so nothing heavy is ever staged, and `.gitattributes`,
    which keeps launchers in the CRLF line endings Windows needs.
 2. `AGENTS.md` (target table, folder map of what exists, run table, rules table). Folders for later
    go in ADR-0001 only, so every path `AGENTS.md` names exists.

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Inventory a repo's agent-facing text: every file, its size, when it loads, and one row per claim. Stdlib only.
 
-  python inventory.py scan [REPO] [--out DIR] [--include GLOB ...] [--exclude GLOB ...]
-      Prints the file table and writes DIR/claims.tsv (DIR defaults to the current folder).
+  python inventory.py scan [REPO] --out DIR [--include GLOB ...] [--exclude GLOB ...]
+      Prints the file table and writes DIR/claims.tsv in a new scratch folder outside the repo.
       Globs match repo-relative paths, and * crosses folders.
   python inventory.py summarize CLAIMS_TSV CLASSES_TXT
       Joins your classification and prints what each class weighs and what always-loaded text shrinks to.
@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import re
+import stat
 import subprocess
 import sys
 from pathlib import Path, PurePosixPath
@@ -147,26 +148,45 @@ def repo_files(repo: Path) -> list:
 
 
 def scan(repo: Path, out_dir: Path, include: list, exclude: list) -> None:
+    repo = repo.resolve(strict=True)
+    out_dir = out_dir.absolute()
+    if out_dir.resolve().is_relative_to(repo) or out_dir.exists():
+        raise ValueError("choose a new scratch folder outside the repository")
+    for parent in (out_dir, *out_dir.parents):
+        if parent.is_symlink() or (parent.exists() and getattr(parent.lstat(), "st_file_attributes", 0) & 1024):
+            raise ValueError("refusing a linked output path")
+
     def eligible(name):
-        p = repo / name
-        if any(part.lower() in {".ssh", ".aws"} or part.lower().startswith(".env") for part in p.parts):
+        parts = PurePosixPath(name).parts
+        if any(fnmatch.fnmatch(name, g) for g in exclude):
             return False
-        return (p.suffix.lower() in {".md", ".mdc"} and p.is_file()
-                and p.resolve().is_relative_to(repo.resolve()) and not p.is_symlink())
-    files = [f for f in repo_files(repo) if eligible(f)]
+        if SKIP_DIRS.intersection(parts[:-1]) and not any(fnmatch.fnmatch(name, g) for g in include):
+            return False
+        if (PurePosixPath(name).suffix.lower() not in {".md", ".mdc"} or re.search(r"[\t\r\n]", name)
+                or any(part.lower() in {".ssh", ".aws", ".git", ".."} or part.lower().startswith(".env")
+                       for part in parts)):
+            return False
+        path = repo
+        for part in parts:
+            path = path / part
+            try:
+                info = path.lstat()
+            except FileNotFoundError:
+                return False
+            if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & 1024:
+                return False
+        return stat.S_ISREG(info.st_mode)
+
+    files = {f for f in repo_files(repo) if eligible(f)}
     found = {}
-    for f in files:
-        parts = PurePosixPath(f).parts
-        if any(fnmatch.fnmatch(f, g) for g in exclude) or (SKIP_DIRS & set(parts[:-1]) and
-                                                           not any(fnmatch.fnmatch(f, g) for g in include)):
-            continue
+    for f in sorted(files):
         if not load_class(f, "") and not any(fnmatch.fnmatch(f, g) for g in include):
             continue
         text = (repo / f).read_text(encoding="utf-8", errors="replace")
         load = load_class(f, text) or ("on-demand" if any(fnmatch.fnmatch(f, g) for g in include) else None)
         if load:
             found[f] = [load, text]
-    # Imported files load with the file that imports them, so they take its load class (two hops is plenty).
+    # Follow up to three import hops within the selected scope.
     rank = {k: i for i, k in enumerate(LOAD_ORDER)}
     for _ in range(3):
         for f, (load, text) in list(found.items()):
@@ -183,13 +203,14 @@ def scan(repo: Path, out_dir: Path, include: list, exclude: list) -> None:
         rows += [(f, *u) for u in units]
         table.append((rank[load], -len(text.encode()), f, load, len(text.encode()), len(units)))
     table.sort()
-    out_dir.mkdir(parents=True, exist_ok=True)
-    with open(out_dir / "claims.tsv", "w", encoding="utf-8", newline="\n") as tsv:
+    out_dir.mkdir(parents=True, exist_ok=False)
+    with open(out_dir / "claims.tsv", "x", encoding="utf-8", newline="\n") as tsv:
         tsv.write("id\tfile\tline\tload\tbytes\tsection\ttext\n")
         for i, (f, line, load, section, body, size) in enumerate(rows, 1):
             flat = re.sub(r"\s+", " ", body).strip()
             flat = flat if len(flat) <= 240 else flat[:239] + "…"
-            tsv.write(f"{i}\t{f}\t{line}\t{load}\t{size}\t{re.sub(r'[\t\n]', ' ', section)}\t{flat}\n")
+            heading = re.sub(r"[\t\n]", " ", section)
+            tsv.write(f"{i}\t{f}\t{line}\t{load}\t{size}\t{heading}\t{flat}\n")
     print("| Load | Bytes | ~Tokens | Claims | File |\n|---|---:|---:|---:|---|")
     for _, _, f, load, size, n in table:
         print(f"| {load} | {size:,} | {size // 4:,} | {n} | `{f}` |")
@@ -262,7 +283,7 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="command", required=True)
     s = sub.add_parser("scan")
     s.add_argument("repo", nargs="?", default=".")
-    s.add_argument("--out", default=".")
+    s.add_argument("--out", required=True, help="new scratch directory outside the repository")
     s.add_argument("--include", action="append", default=[], help="also list matching files (agent docs elsewhere)")
     s.add_argument("--exclude", action="append", default=[], help="leave matching files out (product text, fixtures)")
     m = sub.add_parser("summarize")
@@ -270,7 +291,10 @@ def main(argv=None) -> int:
     m.add_argument("classes")
     args = ap.parse_args(argv)
     if args.command == "scan":
-        scan(Path(args.repo).resolve(), Path(args.out), args.include, args.exclude)
+        try:
+            scan(Path(args.repo).resolve(), Path(args.out), args.include, args.exclude)
+        except (ValueError, OSError) as exc:
+            ap.error(str(exc))
         return 0
     return summarize(Path(args.claims), Path(args.classes))
 

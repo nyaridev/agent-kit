@@ -77,11 +77,18 @@ The run folder holds `prereg.json` and everything it names. Only `repo` may refe
 
 ## Agent command
 
-- Supply reviewed adapters accepting prompts on stdin. The agent emits JSON lines with tool events and a result.
+- Supply reviewed adapters accepting prompts on stdin. The agent emits JSON lines, one object per line.
+  Include exactly one `{"type":"system","subtype":"init"}` with context lists and working directory,
+  tool events in the adapter format, and exactly one `{"type":"result","subtype":"success"}` for a completed run.
+  A non-success result, missing event or malformed record makes the comparison inconclusive.
+  Normalize tool calls to `{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"AGENTS.md"}}]}}`.
+  Include tool names and full arguments. If the adapter cannot expose the relevant reads, stop at the pilot.
   The judge returns rubric JSON. Test the format with a pilot before relying on transcript coverage.
 - Obtain explicit user approval for every session count, command, budget, tool and external data transfer.
   Run only inside an isolated environment without access to personal files, credentials or other projects.
   The flag `--approved-isolated` records this confirmation. It does not create a sandbox.
+- After a retry, repeat the audit and verify the reviewed bundles before grading. A grade is reusable only
+  for the same task and blinded content. Any additional judging must fit the approved budget.
 - Prior outputs and trial directories stay on disk. Include their storage cost in the plan.
 - Use different agent and judge models. Keep concurrent jobs at one unless explicitly approved.
 

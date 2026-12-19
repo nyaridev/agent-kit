@@ -402,18 +402,29 @@ def command(spec: dict, prompt: str):
 
 
 def events(path: Path):
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        if line.strip().startswith("{"):
+    with path.open(encoding="utf-8-sig", errors="replace") as stream:
+        for line in stream:
+            if not line.strip():
+                continue
             try:
-                yield json.loads(line)
+                event = json.loads(line)
             except ValueError:
-                pass
+                event = None
+            yield event if isinstance(event, dict) else {"type": "malformed"}
 
 
 def result_metrics(path: Path) -> dict:
-    found = [e for e in events(path) if e.get("type") == "result"]
-    if not found:
-        return {"transcript": "no result event: tokens and the leak audit are unavailable for this run"}
+    found, initialized, invalid = [], 0, False
+    for event in events(path):
+        kind = event.get("type")
+        if kind == "system" and event.get("subtype") == "init":
+            initialized += 1
+        elif kind == "result":
+            found.append(event)
+        elif not kind or kind == "malformed":
+            invalid = True
+    if invalid or initialized != 1 or len(found) != 1:
+        return {"transcript": "expected valid JSON lines, one init and one result"}
     r, usage = found[-1], found[-1].get("usage") or {}
     keys = ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
     return {"turns": r.get("num_turns"), "cost_usd": r.get("total_cost_usd"), "agent_ms": r.get("duration_ms"),
@@ -667,7 +678,7 @@ def audit(cfg: dict) -> None:
             continue
         cwd = json.loads(mpath.read_text(encoding="utf-8")).get("copy", "")
         r = scan_transcript(tpath, cwd, cfg["text_files"])
-        runs[rid] = {**info, **r, "transcript_hash": digest(tpath)}
+        runs[rid] = {**info, **r, "transcript_hash": digest(tpath), "metrics_hash": digest(mpath)}
         seen[info["cond"]] += 1
         for t in r["opened"]:
             opened[t][info["cond"]] += 1
@@ -762,10 +773,14 @@ def bundle_for(cfg: dict, rid: str) -> str:
     scrub = [rid, copy, copy.replace("\\", "/")]
     parts = [blind_diff((out / "diff.patch").read_text(encoding="utf-8", errors="replace"), cfg["text_files"], scrub)]
     art = out / "artifacts"
-    for f in sorted(p for p in art.rglob("*") if p.is_file()) if art.exists() else []:
+    for f in sorted(plain_files(art)) if art.exists() else []:
         body = f.read_bytes()[:20000].decode("utf-8", errors="replace")
         parts.append(f"\n--- built file {f.relative_to(art).as_posix()} ---\n" + blind_diff(body, [], scrub))
     return "\n".join(parts)
+
+
+def bundle_hash(task_id: str, bundle: str) -> str:
+    return hashlib.sha256(json.dumps([task_id, bundle]).encode()).hexdigest()
 
 
 def judge(cfg: dict, task: dict, bundle: str) -> dict:
@@ -802,15 +817,21 @@ def grade(cfg: dict, jobs: int) -> None:
     todo = []
     for bid, rid in bkey.items():
         gpath = cfg["_dir"] / "grades" / f"{bid}.json"
-        if gpath.exists() and "error" not in json.loads(gpath.read_text(encoding="utf-8")):
-            continue
         bundle = bundle_for(cfg, rid)
+        if gpath.exists():
+            previous = json.loads(gpath.read_text(encoding="utf-8"))
+            if ("scores" in previous and "error" not in previous
+                    and previous.get("bundle_hash") == bundle_hash(key[rid]["task"], bundle)):
+                continue
+            retain(gpath)
+            retain(cfg["_dir"] / "blind" / f"{bid}.md")
         (cfg["_dir"] / "blind" / f"{bid}.md").write_text(bundle, encoding="utf-8")
         todo.append((bid, next(t for t in cfg["tasks"] if t["id"] == key[rid]["task"]), bundle))
 
     def one(item):
         bid, task, bundle = item
         g = judge(cfg, task, bundle)
+        g["bundle_hash"] = bundle_hash(task["id"], bundle)
         (cfg["_dir"] / "grades" / f"{bid}.json").write_text(json.dumps(g, indent=2), encoding="utf-8")
         return g
 
@@ -864,10 +885,14 @@ def score(cfg: dict) -> None:
             continue
         if m.get("exit") != 0 or m.get("transcript") or m.get("agent_error") or m.get("agent_stop") != "success":  # a capped run may not set is_error
             notes.append(f"run {rid} ({info['cond']}, {info['task']}) stopped early ({m.get('agent_stop') or 'error'}): "
-                         "scored as it stands. Caps that bind are part of the setup, not the text: say so in the report")
+                         "keep the comparison inconclusive and report the limit")
+            continue
         g = grades.get(rid, {})
-        if tasks[info["task"]].get("rubric") and "scores" not in g:
-            notes.append(f"run {rid}: missing judge score")
+        if tasks[info["task"]].get("rubric") and (
+                not isinstance(g.get("scores"), dict) or g.get("error")
+                or not (mpath.parent / "diff.patch").is_file()
+                or g.get("bundle_hash") != bundle_hash(info["task"], bundle_for(cfg, rid))):
+            notes.append(f"run {rid}: missing or stale judge score")
             continue
         task = tasks[info["task"]]
         valid = all(type(g["scores"].get(r["id"])) in (float, int) and
@@ -893,7 +918,11 @@ def score(cfg: dict) -> None:
     if not report or set(report["runs"]) != set(key):
         notes.append("missing or incomplete transcript audit")
     elif any(not (path := cfg["_dir"] / "runs" / rid / "transcript.jsonl").is_file()
-             or digest(path) != row.get("transcript_hash") for rid, row in report["runs"].items()):
+             or digest(path) != row.get("transcript_hash")
+             or not (metrics := path.with_name("metrics.json")).is_file()
+             or digest(metrics) != row.get("metrics_hash")
+             or any(row.get(k) != v for k, v in key[rid].items())
+             for rid, row in report["runs"].items()):
         notes.append("trial changed since the audit")
     elif report["context_differences"] or any(r["outside"] for r in report["runs"].values()):
         notes.append("context differences or outside reads require investigation")

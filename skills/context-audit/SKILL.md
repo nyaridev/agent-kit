@@ -44,13 +44,13 @@ An approved evaluation can compare uncertain wording. Without a trial, label rec
 
 ## 1. Inventory
 
-1. Inspect `git status` and record local edits. Leave them in place. Flag overlapping changes before editing.
+1. In Git inspect `git status` and record local edits. Leave them in place. Flag overlapping changes before editing.
 2. For a strict no-write request or a plain directory, inspect relevant files as text and classify in chat.
-   Otherwise use `python <skill>/scripts/inventory.py scan <repo> --out <new scratch folder>` outside the repo. It prints every agent-facing file with
+   Otherwise use `python <skill>/scripts/inventory.py scan <repo> --out <new scratch folder>` outside the repo. It lists matching files with
    its bytes, rough tokens and load class, and writes `claims.tsv` with one row per claim (list item, table row,
    paragraph, code block). Load classes: `references/classify.md`.
 3. Settle the scope. Leave out product text, fixtures and vendored files with `--exclude`, add agent docs the scan
-   missed with `--include`, and scan again. Text from outside the repo that loads in every session (the user's own
+   missed with `--include`, and rescan into a fresh output folder. Exclusions also apply to imports. Text from outside the repo that loads in every session (the user's own
    rules, a parent folder's `AGENTS.md`) isn't in scope: name it in the report as constant context.
 4. Classify every claim (`references/classify.md`): `restates`, `stale`, `enforce`, `guardrail`, `crutch`, `judgment`
    or `out`.

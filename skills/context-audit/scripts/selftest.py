@@ -130,6 +130,25 @@ def pipeline(root: Path) -> None:
     git("init", "-q")
     git("add", "-A")
     git("commit", "-q", "-m", "init")
+    source = repo / "AGENTS.md"
+    original_rules = source.read_text()
+    write(source, original_rules + "@README.md\n")
+    output = root / "inventory"
+    quiet(inventory.scan, repo, output, [], ["README.md"])
+    claims = output / "claims.tsv"
+    original_claims = claims.read_bytes()
+    check("excluded imports stay excluded", b"\tREADME.md\t" not in original_claims and b"\tAGENTS.md\t" in original_claims)
+    for folder in (repo / "scratch", output):
+        try:
+            quiet(inventory.scan, repo, folder, [], [])
+            check("inventory rejects unsafe output", False)
+        except ValueError:
+            check("inventory rejects unsafe output", claims.read_bytes() == original_claims and not (repo / "scratch").exists())
+    write(source, original_rules)
+    trace = root / "unsupported.jsonl"
+    for prefix in ("", '{"type":"system","subtype":"init"}\nmalformed\n'):
+        write(trace, prefix + '{"type":"result","subtype":"success"}\n')
+        check("unsupported transcript cannot establish success", "transcript" in ablate.result_metrics(trace))
     py = sys.executable
     write(run / "agent.py", FAKE_AGENT)
     write(run / "judge.py", FAKE_JUDGE)
@@ -213,6 +232,14 @@ def pipeline(root: Path) -> None:
     quiet(ablate.audit, cfg)
     v = verdict()
     check("complete study keeps A", v["keep"] == "A" and v["totals"] == {"C": 1, "A": 3}, str(v))
+    changed = run / "runs" / next(iter(key)) / "diff.patch"
+    old_diff = changed.read_bytes()
+    changed.write_bytes(old_diff + b"\n+changed evidence\n")
+    check("stale grades cannot decide", uncertain())
+    check("only changed evidence needs another grade", "1 bundles judged" in quiet(ablate.grade, cfg, 1))
+    changed.write_bytes(old_diff)
+    quiet(ablate.grade, cfg, 1)
+    check("unchanged grades are reused", "0 bundles judged" in quiet(ablate.grade, cfg, 1))
     gpath = next((run / "grades").glob("*.json"))
     original = gpath.read_text()
     write(gpath, "{}")
@@ -220,6 +247,8 @@ def pipeline(root: Path) -> None:
     write(gpath, original)
     mp = run / "runs" / next(iter(key)) / "metrics.json"
     original = mp.read_text()
+    write(mp, json.dumps({**json.loads(original), "wall_s": -1}))
+    check("metrics changed since audit cannot decide", uncertain())
     write(mp, '{"error":"missing trial"}')
     check("partial trials cannot decide", uncertain())
     write(mp, original)

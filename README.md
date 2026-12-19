@@ -23,7 +23,7 @@ behavior and presents evidence before proposing repairs.
 | Skill | Does |
 |---|---|
 | [`architect`](skills/architect/SKILL.md) | Plans decisions, migrations and checks around existing conventions. A small question can end with advice. |
-| [`context-audit`](skills/context-audit/SKILL.md) | Reviews instructions and proposes targeted changes. Optional isolated trials require approval. Incomplete evidence preserves existing guidance. |
+| [`context-audit`](skills/context-audit/SKILL.md) | Reviews instructions and proposes targeted changes. Its scanner writes to a fresh scratch folder. Optional isolated trials require approval. Incomplete or stale evidence preserves existing guidance. |
 | [`naming`](skills/naming/SKILL.md) | Gives quick suggestions, explores a style or proposes scoped display-name changes while protecting identifiers. |
 | [`project-audit`](skills/project-audit/SKILL.md) | Investigates suspected sabotage, blocked capabilities, performance losses and misleading research in a repo or folder. Reports evidence first and waits for approval before repairs. A clean audit ends without changes. |
 | [`reverse-engineer`](skills/reverse-engineer/SKILL.md) | Answers focused questions about authorized local material or plans a reproducible offline compatibility project. |
