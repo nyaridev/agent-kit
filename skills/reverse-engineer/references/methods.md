@@ -68,8 +68,7 @@ Time the old way and the new way on the same 3 items, keep the faster one, and r
 
 ## The project's methods rule
 
-M0 copies the rule text below into `.agents/rules/methods.md`, with the table's header only (the row shown is an example). It has no `paths:`, so
-every session loads it. Add a row the second time a job is done, and replace the row as soon as a faster way is
+M0 copies the rule text below into `.agents/rules/methods.md`, with the table's header only (the row shown is an example). Route repeated work to it from `AGENTS.md`. Add a row the second time a job is done, and replace the row as soon as a faster way is
 measured, in the same step. A method the user corrects is recorded at once, before the work goes on.
 
 ```markdown

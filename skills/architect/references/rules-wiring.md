@@ -15,8 +15,8 @@ rules lean, below). Use imperative sentences, with no explanations: the reasons 
 
 | File | Always? | What it holds |
 |---|---|---|
-| `overview.md` | yes, no `paths:` | The direction in 2–3 lines; the module table (what each owns); a "where new things go" table; which file has each "How to add" recipe; "architecture changes need a new ADR in `docs/adr/`, and an update to `docs/adr/README.md`, these rules and the checks" |
-| `code-organization.md` | yes, `paths:` = the source files | A tiny skeleton file showing the section order and divider style, and how to split a file along its seams (`code-organization.md` in this skill). The size limit and the layout are in the checks, so it doesn't repeat them |
+| `overview.md` | via `AGENTS.md` | The direction in 2–3 lines; the module table (what each owns); a "where new things go" table; which file has each "How to add" recipe; "architecture changes need a new ADR in `docs/adr/`, and an update to `docs/adr/README.md`, these rules and the checks" |
+| `code-organization.md` | for source changes | A tiny skeleton file showing the section order and divider style, and how to split a file along its seams (`code-organization.md` in this skill). The size limit and the layout are in the checks, so it doesn't repeat them |
 | `<module>.md` | medium and large projects | One module or layer: what it owns, its naming, and a **How to add** recipe. Its allowed dependencies are in the boundary check |
 
 ### "How to add" recipes
@@ -44,7 +44,7 @@ paths:
 # Systems
 ```
 
-- `overview.md` has no `paths:`, so it always loads and can point to the other files.
+- Route architecture work to `overview.md` from `AGENTS.md`. Runtime support for path filters varies.
 - Use globs that match the real folders. The agent-text check fails on a glob that matches no file.
 
 ## Keeping rules lean
@@ -97,8 +97,8 @@ For an existing project that already has architecture, design, structure or code
    | judgment | is true, needed before writing, and no check can catch it | carried into the new rules or an ADR, in as few words as hold it |
 
 3. **List them in phase 3:** each file or section, whether it's removed or replaced, and the lines by class.
-4. **In phase 4,** write the checks and the new rules first. Then remove the old architecture files, sections and
-   lines, which git history keeps (or the project's own place for removed files, when it has one).
+4. **In phase 4,** write the checks and the new rules first. Update only the approved sections.
+   Preserve local findings. Mark superseded files and follow the project's retention rules.
 5. **Leave alone** whatever isn't architecture: commands, git, testing, deployment, style and tone rules stay where
    they are. A file that mixes both keeps its other lines. Flag a restated or stale line there in the plan, one line
    each, and change nothing. The one addition is `AGENTS.md` → Working methods, a table of the fastest known way to

@@ -75,7 +75,7 @@ It's ready to show when:
 - three realistic future additions (a new feature, a new system or screen, a new data source or platform) each land
   in one obvious place without touching unrelated modules. They become the "How to add" recipes in the rules;
 - each part can be checked without starting the whole program (`references/methods.md` → Design for a fast check);
-- each rule has its form: a check when repeatable and proportionate, text only when it can't
+- each recurring risk has a proportionate check or a short instruction when judgment is needed
   (`references/checks.md`).
 
 Settle on one recommended design. Don't hand the user a menu: other options go in each ADR's "Options considered".
@@ -135,7 +135,7 @@ Follow `references/milestones.md`:
    as one line for the skill (`references/methods.md` → Improving this skill). In the same message, show the next
    milestone's numbered steps and ask for a yes, so the user can approve it in one reply.
 
-When the work turns up something the plan didn't cover, stop. Propose an ADR change (a new ADR, or a superseding one)
+When the work changes an approved boundary, cost or scope, pause the affected step. Propose an ADR change (a new ADR, or a superseding one)
 and get a yes before coding around it. When the user changes direction, update the ADRs, checks and rules first, then
 the code.
 

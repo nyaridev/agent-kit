@@ -4,8 +4,7 @@
 
 - Use portable rules in architect, reverse-engineer and naming. Keep simple naming requests short.
 - Include shared knowledge in context-audit and require explicit isolation for trials. Preserve earlier runs.
-
-## Unreleased
+- Route required reading explicitly. Keep local findings during audits and reserve trials for approved evaluations.
 
 - All skills: shorter descriptions, kept to what each does and the kinds of request that call it.
 - `naming`: says what the names must pass, not how to think. No more "in your reasoning", "in your head" or quotas

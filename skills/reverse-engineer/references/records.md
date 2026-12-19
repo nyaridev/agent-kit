@@ -169,7 +169,7 @@ rebuilds it (`layout.md` → Setup). Every row here has its line there, apart fr
 
 ## The project's research rule
 
-M0 writes this as `.agents/rules/research.md`, with no `paths:`, so every session loads it:
+M0 writes this as `.agents/rules/research.md`, and lists it in `AGENTS.md` as required reading for research.
 
 ```markdown
 # Research

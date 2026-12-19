@@ -1,11 +1,11 @@
 # Checks
 
-Every rule a machine can check becomes a check. The rules keep only what no check can catch, so agents read less and
-the rules can't drift from the code.
+Automate recurring or high-impact mistakes when a check is reliable and worth maintaining.
+Use existing tools first. Keep instructions for judgment calls, safety boundaries and gaps in coverage.
 
 ## Which rules become checks
 
-Decide in the second design pass. A rule becomes a check when a script, linter, type or test can tell right from
+Decide in the second design pass. Consider a check when a script, linter, type or test can tell right from
 wrong without judgment:
 
 | Rule | The check fails when | Usually done with |

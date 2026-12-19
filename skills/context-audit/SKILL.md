@@ -1,21 +1,18 @@
 ---
 name: context-audit
-description: Audit a repo's agent-facing text (AGENTS.md, rules, skills, agent docs). Flags what restates the code or is written for older models, turns every rule a machine can check into a lint, test or permission, then optionally measures with a blinded evaluation which remaining text helps agents. Use when the user wants agent instructions or skills pruned, trimmed, cleaned up or measured, asks whether agents need them or which are worth their tokens, or wants rules turned into lints or tests, even if they don't say "audit".
+description: Audit a repo's agent-facing text (AGENTS.md, rules, skills, agent docs). Flags what restates the code or is written for older models, suggests checks for recurring risks, then optionally measures with a blinded evaluation which remaining text helps agents. Use when the user wants agent instructions or skills pruned, trimmed, cleaned up or measured, asks whether agents need them or which are worth their tokens, or wants rules turned into lints or tests, even if they don't say "audit".
 argument-hint: "[repo or folder to audit]"
 ---
 
 # Context audit
 
-Every line of agent-facing text costs tokens in every session that loads it, and a rule that can drift from the code
-will one day mislead. This skill keeps only the text that earns its place: what a machine can check becomes a check,
-what the code already says goes, and the rest stays only if a blinded eval shows agents do better with it.
+Audit the instructions that agents actually read. Keep safety boundaries, local findings and useful decisions.
+An approved evaluation can compare uncertain wording. Without a trial, label recommendations as unmeasured.
 
 ## Principles
 
-- **A check beats a sentence.** A rule a linter, type, test or permission can enforce becomes that check, proved to
-  fail on a planted violation, and its prose goes. Agents skim prose; they can't skim past a failing build.
-- **Text earns its place with evidence.** After the checks, the remaining text stays only if it beats less text in a
-  blinded ablation. The prune rule is written and approved before the first run, and results never change it.
+- **Automate recurring risks.** Prefer existing checks. Verify that a failing example is caught before trimming guidance.
+- **Decide before testing.** For an evaluation, agree on the criteria before running trials. Keep inconclusive cases.
 - **Only the text differs.** Conditions are copies of one commit that differ only in the text under test, each run
   fresh and apart from the repo, with the same model, tools and prompt.
 - **Guardrails are exempt.** A rule against a rare, irreversible action (force-pushing, committing secrets, deleting
@@ -29,7 +26,7 @@ what the code already says goes, and the rest stays only if a blinded eval shows
 
 ## Requirements
 
-- A git repo with a clean working tree, so every change can be reverted and the eval runs on a commit.
+- Use a clean committed snapshot for evaluation. An inventory may inspect a working tree with local changes.
 - Python 3.10 or later for `scripts/` (standard library only). `python scripts/selftest.py` checks them in seconds.
 - For phase 4, an agent CLI that runs a prompt headless in a folder and writes a tool-call transcript. Supply an approved isolated adapter. Subagents of the current session don't
   qualify: they inherit its context and return only a summary. Without a transcript the leak audit can't run, and the
@@ -43,14 +40,14 @@ what the code already says goes, and the rest stays only if a blinded eval shows
 | 2. Enforce and prune | checks first, then the prose they replace | the check command passes; the user commits |
 | 3. Pre-register | a run folder outside the repo | **Gate 2:** the user approves tasks, rule, run count and cost |
 | 4. Ablate | the run folder only | scorecard and verdict |
-| 5. Apply | the deletions and new checks | **Gate 3:** the user approves them first |
+| 5. Apply | the approved revisions and new checks | **Gate 3:** the user approves them first |
 
 Change no file in the repo before gate 1. Reading, searching and running the scripts are fine. `<skill>` below is this
 skill's folder.
 
 ## 1. Inventory
 
-1. Check the tree is clean (`git status`). If it isn't, ask the user to commit or stash first.
+1. Inspect `git status` and record local edits. Leave them in place. Flag overlapping changes before editing.
 2. Run `python <skill>/scripts/inventory.py scan <repo> --out <scratch folder>`. It prints every agent-facing file with
    its bytes, rough tokens and load class, and writes `claims.tsv` with one row per claim (list item, table row,
    paragraph, code block). Load classes: `references/classify.md`.
@@ -71,16 +68,13 @@ Approval covers this phase. Follow `references/enforce.md`:
 1. **Checks first.** Use what the project already runs (its linter, type checker, test runner, CI, agent permissions)
    before anything new, and add no dependency for a few lines. Every check joins the project's one check command;
    create that command if there's none.
-2. **Prove each check bites.** Plant a violation, see the check fail with a message that says what to do, then revert
-   the plant.
-3. **Then delete the prose** the checks replace, every copy of it (the same rule often sits in `AGENTS.md`,
-   `.agents/rules/style.md` and a skill). Delete restated and stale claims; fix a stale one only when its judgment still holds.
-   Rewrite each crutch as its goal and a completion criterion, or delete it.
+2. **Test the check.** Use an isolated fixture and verify the failure explains how to fix the mistake.
+3. **Revise approved passages.** Correct stale claims and shorten redundant instructions. Preserve guardrails,
+   findings, version-specific exceptions and local preferences. Report conflicts for manual review.
 4. **Shrink the root.** The always-loaded file keeps the check command, the guardrails, judgment that applies to every
    task, and pointers. Domain judgment moves to a path-scoped rule or the skill that needs it.
-5. Run the check command; it must pass. Follow the project's own rule for removed files (some keep them in a dump
-   folder); otherwise git history keeps them. Suggest a commit message and ask the user to commit: phase 3 snapshots a
-   commit.
+5. Run the checks and report what changed. Follow local retention and commit rules. Stop here unless an
+   evaluation is requested. Phase 3 uses a clean, approved commit.
 
 Before any trial or setup command, obtain approval for the tools, count, cost and isolation. Use a fresh run directory.
 
@@ -136,7 +130,7 @@ exactly what will change:
 
 - the text the verdict drops or replaces, and `covered` files never opened;
 - one check for each recurring failure (a probe or rubric item missed in two or more runs), proved to bite as in
-  phase 2. A failure gets a check, never new prose.
+  phase 2. Use a check when reliable and proportionate. Keep guidance for judgment calls.
 
 On approval, make the changes, run the check command, and suggest a commit message that carries the verdict line. Say
 where the run folder is, and leave it for the user to remove.

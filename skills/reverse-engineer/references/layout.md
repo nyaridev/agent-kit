@@ -152,15 +152,15 @@ doesn't exist.
 
 | File | Loads | Holds |
 |---|---|---|
-| `boundaries.md` | always (no `paths:`) | The rule text from `boundaries.md` in this skill |
-| `research.md` | always (no `paths:`) | The template in `records.md` → The project's research rule: read the findings and the latest journal entries first, how to write each record, never a guess as a fact |
-| `methods.md` | always (no `paths:`) | The rule text from `methods.md` in this skill: how to cost a repeated job, and the table of the fastest known way to do each recurring job here |
+| `boundaries.md` | via `AGENTS.md` | The rule text from `boundaries.md` in this skill |
+| `research.md` | via `AGENTS.md` | The template in `records.md` → The project's research rule: read the findings and the latest journal entries first, how to write each record, never a guess as a fact |
+| `methods.md` | via `AGENTS.md` | The rule text from `methods.md` in this skill: how to cost a repeated job, and the table of the fastest known way to do each recurring job here |
 | `code-organization.md` | `paths:` = the code folders that exist | The template in `code-organization.md` → The project's rule: the skeleton and how to split. The size limit and the dividers are checks |
 | `<folder>.md` | `paths:` = that folder | Added with each code folder's design (`architecture.md`): what each module owns, where new things go, how it's tested, and a **How to add** recipe (a packet handler, an archive format, a map). Its allowed dependencies are in the check |
 
 Rules are short and imperative. Each fact lives once: the reasons in the ADRs, the facts about the target in the
 findings, the limits in `check.bat`. A line that restates the code, a config or another file goes. `check.bat` holds
-the always-loaded text (`AGENTS.md` and every rule without `paths:`, `boundaries.md` excepted) to a budget.
+the required reading (`AGENTS.md` and its mandatory rules, `boundaries.md` excepted) to a budget.
 
 ### Protected sources
 
