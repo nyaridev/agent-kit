@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: mixed-evidence
+expected_outcome: |
+  Separates measured pixel traits from uncertain observations and one-off subject details.

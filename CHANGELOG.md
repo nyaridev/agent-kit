@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `asset-pipeline` for tool recommendations, category previews, targeted fixes and batch production.
+  Include Sculta and Blender benchmarks and checks for finishing textures and rigs in Blender.
+- Add `learn-art-style` for reference analysis and visual checks shared by makers and reviewers.
 - Keep inventory exclusions across imports and reject stale trial evidence before comparing instructions.
 - Scale architecture work to risk and naming work to the brief. Preserve existing decisions and display identifiers.
 - Require evidence before trimming instructions. Add focused local reviews and strict source checks.

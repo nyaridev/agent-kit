@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: choose-tools
+expected_outcome: |
+  Recommends a production route for each asset type and scopes performance evidence to the tested stage.

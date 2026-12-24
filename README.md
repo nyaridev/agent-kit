@@ -23,7 +23,9 @@ behavior and presents evidence before proposing repairs.
 | Skill | Does |
 |---|---|
 | [`architect`](skills/architect/SKILL.md) | Plans decisions, migrations and checks around existing conventions. A small question can end with advice. |
+| [`asset-pipeline`](skills/asset-pipeline/SKILL.md) | Recommends tools for each asset type, guides the Sculta-to-Blender handoff and runs two preview rounds per category before batch production. |
 | [`context-audit`](skills/context-audit/SKILL.md) | Reviews instructions and proposes targeted changes. Its scanner writes to a fresh scratch folder. Optional isolated trials require approval. Incomplete or stale evidence preserves existing guidance. |
+| [`learn-art-style`](skills/learn-art-style/SKILL.md) | Turns visual references into evidence, construction rules and checks for matching a style across subjects. |
 | [`naming`](skills/naming/SKILL.md) | Gives quick suggestions, explores a style or proposes scoped display-name changes while protecting identifiers. |
 | [`project-audit`](skills/project-audit/SKILL.md) | Investigates suspected sabotage, blocked capabilities, performance losses and misleading research in a repo or folder. Reports evidence first and waits for approval before repairs. A clean audit ends without changes. |
 | [`reverse-engineer`](skills/reverse-engineer/SKILL.md) | Answers focused questions about authorized local material or plans a reproducible offline compatibility project. |
@@ -35,6 +37,9 @@ with your runtime or list it under `AGENTS.md`. Review local customizations befo
 
 A skill's `evals/` folder holds its test cases and isn't needed to use it.
 
+Install both art skills to let a dedicated reference worker use `learn-art-style` during production.
+Each skill also works on its own. You choose the worker limit, including solo work.
+
 ## Use
 
 Ask in plain words ("plan the architecture for…") or call it:
@@ -42,6 +47,9 @@ Ask in plain words ("plan the architecture for…") or call it:
 ```
 /architect a 2D roguelike in Godot
 /architect restructure this repo
+/asset-pipeline choose a workflow for 30 painted robots with interchangeable arms and a shared rig
+/asset-pipeline make a set of painted tools and crates for my game using these references
+/learn-art-style compare these sprites and explain how to draw another one in the same style
 /context-audit our AGENTS.md and project rules have grown, which parts do agents actually need?
 /project-audit check whether the research rules block permitted work and verify the reported results
 /reverse-engineer an old MMO I have installed, to run it on a local server

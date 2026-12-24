@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: category-approval
+expected_outcome: |
+  Keeps approved categories idle and changes the preview recipe only where the correction applies.
