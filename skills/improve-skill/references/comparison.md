@@ -1,7 +1,7 @@
 # Compare behavior
 
-Choose the least expensive comparison that resolves the question. A reported bug may need just
-one reproducer and a nearby case that already works. For an overhaul, compare three conditions.
+Use the agreed cases. A narrow repair may need just one reproducer and a nearby case that already
+works. Execute the same cases in each approved condition.
 
 | Condition | Question |
 |---|---|
@@ -26,14 +26,41 @@ read either version through a second installation, inherited context or a projec
 Use authorized, isolated runs with equivalent inputs, tools, settings and budgets. Give each run
 only the request and its permitted material. Keep answers, graders and earlier outputs out of view.
 For changing external evidence, give execution trials the same source material and check live
-research separately. Use safe stand-ins for side effects.
+research separately. Use safe stand-ins for side effects. Keep the actual output or trace for each
+case and condition until scored. Compare resulting artifacts when the case calls for edits.
 
 Compare results per task against the same criteria. Record important regressions first. Compare
 time, tool calls or cost only when measured under comparable conditions. Repeat uncertain cases
 when the result could change the decision and the budget allows. A small trial can expose a failure
 without proving a general advantage.
 
-If C regresses, narrow the change and recheck the affected cases. If A does as well, identify
+If C regresses, narrow the change within approval and recheck the affected cases. If A does as well, identify
 what remaining expertise justifies the skill before adding more instructions. Preserve untested
-safeguards. If isolated runs are unavailable, label the review static and describe the next
-decisive test. Never present predicted behavior as a completed comparison.
+safeguards. If isolated runs are unavailable, identify the blocked conditions and the minimum
+needed to resume. Never present predicted behavior as a completed comparison.
+
+## Results after testing
+
+Use these headings in order. Replace placeholders with observations. State whether the evidence
+comes from your runs, supplied results or static inspection.
+
+1. **Changes** — List applied IDs, affected files and any deferred findings. For a comparison
+   without edits, identify the versions tested.
+2. **A/B/C results** — Give one row per case, including skipped cases. Keep this column order.
+
+   | Case and finding | A · No skill | B · Original | C · Revised | Evidence |
+   |---|---|---|---|---|
+   | Case ID and expected behavior | Status | Status | Status | Observed difference or blocker |
+
+   Use **Pass** or **Fail** only for observed outcomes against the agreed criterion. Use **Not run**
+   for missing trials and **Inconclusive** for ambiguous or incomparable evidence. Keep discovery
+   separate from execution. Identify results from earlier revisions if a fix has not been retested.
+
+3. **Comparison** — Give passes out of scored cases per condition. Exclude unrun and inconclusive
+   cells and name those gaps. With no scored cases, say so. Compare only matched cases. Flag any
+   B-to-C regression even if the total improved. Explain what C adds over A. Include cost or timing
+   only if measured comparably.
+4. **Recommendation** — Recommend adopting, revising or withholding the update. Name the strongest
+   evidence, remaining risk and smallest check that could change the decision.
+
+Keep metadata and link validation separate from behavioral scores. Never count them as case passes.

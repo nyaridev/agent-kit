@@ -39,7 +39,7 @@ and estimates how much each fix could save.
 | Skill | What it does | Last updated |
 |---|---|---|
 | [`context-audit`](skills/context-audit/SKILL.md) | Reviews the instructions agents read for conflicts, duplication and outdated guidance. Can compare alternatives in isolated trials. | 2026-12-19 |
-| [`improve-skill`](skills/improve-skill/SKILL.md) | Reviews or updates an existing skill. Checks changing practices against current sources and compares revisions on the same tasks. | 2026-12-25 |
+| [`improve-skill`](skills/improve-skill/SKILL.md) | Researches a skill, presents findings and waits for approval. Then it applies agreed changes and tests the same cases with no skill, the original and the revision. | 2026-12-25 |
 
 ### Art and creative design
 
