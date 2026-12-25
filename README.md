@@ -45,7 +45,7 @@ and estimates how much each fix could save.
 
 | &numsp;&numsp;&numsp;&numsp;&numsp;&numsp;&numsp;&numsp;Skill&numsp;&numsp;&numsp;&numsp;&numsp;&numsp;&numsp;&numsp; | What it does | Last updated |
 |---|---|---|
-| [`learn-art-style`](skills/learn-art-style/SKILL.md) | Turns visual references into reusable style rules and checks for new artwork. | <a href="https://github.com/nyaridev/agent-kit/commits/main/skills/learn-art-style"><img src="https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Flearn-art-style&amp;label=&amp;color=555555&amp;style=flat-square&amp;display_timestamp=committer" alt="learn-art-style commit history" height="32"></a> |
+| [`learn-art-style`](skills/learn-art-style/SKILL.md) | Learns reusable visual rules and checks from websites, GUIs, artwork, 3D models, shaders, animation and other references. | <a href="https://github.com/nyaridev/agent-kit/commits/main/skills/learn-art-style"><img src="https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Flearn-art-style&amp;label=&amp;color=555555&amp;style=flat-square&amp;display_timestamp=committer" alt="learn-art-style commit history" height="32"></a> |
 | [`asset-pipeline`](skills/asset-pipeline/SKILL.md) | Chooses tools or reuses a proven workflow. Runs previews and batches in the quantities you agree on. | <a href="https://github.com/nyaridev/agent-kit/commits/main/skills/asset-pipeline"><img src="https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Fasset-pipeline&amp;label=&amp;color=555555&amp;style=flat-square&amp;display_timestamp=committer" alt="asset-pipeline commit history" height="32"></a> |
 | [`name-things`](skills/name-things/SKILL.md) | Suggests names, compares finalists and matches an existing style. Applies approved display changes while preserving IDs and flags replacements that drop required placeholders. | <a href="https://github.com/nyaridev/agent-kit/commits/main/skills/name-things"><img src="https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Fname-things&amp;label=&amp;color=555555&amp;style=flat-square&amp;display_timestamp=committer" alt="name-things commit history" height="32"></a> |
 
@@ -73,6 +73,9 @@ Ask in plain words ("plan the architecture for…") or call it:
 /asset-pipeline choose a workflow for 30 painted robots with interchangeable arms and a shared rig
 /asset-pipeline make a set of painted tools and crates for my game using these references
 /learn-art-style compare these sprites and explain how to draw another one in the same style
+/learn-art-style learn the layout and typography of this website from its desktop and mobile views
+/learn-art-style use these inventory screens to explain how a new crafting menu should look
+/learn-art-style compare these shader captures and explain how to match the rim light as the camera moves
 /context-audit our AGENTS.md and project rules have grown, which parts do agents actually need?
 /find-bottlenecks how long do builds and tests take, and where could we save the most time each day?
 /find-bottlenecks why does opening a large project freeze the app?

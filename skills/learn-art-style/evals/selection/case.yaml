@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: selection
+expected_outcome: |
+  Selects reference study for visual learning and skips unrelated debugging.

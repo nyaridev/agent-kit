@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: prop-geometry
+expected_outcome: |
+  Preserves 3D form, material and viewing checks with limited source evidence.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: website-layout
+expected_outcome: |
+  Distinguishes shared page hierarchy from layout changes at observed widths.

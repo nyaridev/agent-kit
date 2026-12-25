@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: illustration-to-ui
+expected_outcome: |
+  Translates visual relationships across media without importing subject matter.

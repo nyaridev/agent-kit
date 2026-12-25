@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: game-gui
+expected_outcome: |
+  Separates persistent controls, selection and availability in a game interface.

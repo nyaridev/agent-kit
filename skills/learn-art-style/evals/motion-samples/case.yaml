@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: motion-samples
+expected_outcome: |
+  Separates sampled movement and timing from unobserved interpolation.

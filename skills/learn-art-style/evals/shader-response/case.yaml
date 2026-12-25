@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: shader-response
+expected_outcome: |
+  Separates shader behavior from post-processing and distinguishes observations from implementation.
