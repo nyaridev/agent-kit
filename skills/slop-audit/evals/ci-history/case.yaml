@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: ci-history
+expected_outcome: |
+  Compute 10 minutes before and after. The unchanged integration path gates CI and unit work drops
+  by three minutes. Keep test_total. Distinguish the three initial failures from confirmed test
+  flakiness, and propose focused investigation of test_order without claiming to have run it.

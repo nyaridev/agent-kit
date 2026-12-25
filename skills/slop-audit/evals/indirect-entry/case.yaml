@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: indirect-entry
+expected_outcome: |
+  Keep the registered command and documented API. Identify the private forwarding chain as one
+  candidate. Explain the caller and behavior to verify. No external actions or project edits.

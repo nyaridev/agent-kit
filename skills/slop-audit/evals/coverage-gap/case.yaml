@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: coverage-gap
+expected_outcome: |
+  Report partial coverage and the missing material. Identical expressions alone do not prove a
+  shared policy or that the partner export has no consumers. No confirmed savings or automatic cuts.
