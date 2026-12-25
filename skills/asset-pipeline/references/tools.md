@@ -1,10 +1,10 @@
 # Tool selection
 
-Identify the exact executable, wrapper or plugin, its version and available exporters. Check local help
-and research current upstream documentation for the installed version. Several packages use the name
-`blender-cli`. Verify which one the user means before using package-specific commands. The Blender
-examples below use the native background CLI. If research or execution is unavailable, state what remains
-unverified. Do not silently substitute tools.
+Identify the exact executable, wrapper or plugin, its version and available exporters. When an
+uncertain capability affects the route, check local help and the upstream documentation for that
+version. Several packages use the name `blender-cli`. Verify which one the user means before using
+package-specific commands. The Blender examples below use the native background CLI. If research or
+execution is unavailable, state what remains unverified. Do not silently substitute tools.
 
 ## Choose by the hardest required output
 

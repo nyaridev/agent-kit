@@ -13,10 +13,12 @@ differences clearly marked. On resume, read the last decisions and continue from
 ## Inspect and ask
 
 Open the supplied references, captions and relevant project examples first. Check target import settings,
-existing generators and export conventions. Read [Tool selection](references/tools.md) and research
-current capabilities. For production, probe uncertain steps that could change the choice. Honor requests
-to skip tests and label unverified assumptions. Respect a named tool. If it can't do a required step,
-explain the gap and propose the smallest workable addition.
+existing generators and export conventions. Reuse a verified workflow while its tools, settings and
+requirements still match. When choosing a route or resolving a capability gap, read
+[Tool selection](references/tools.md). Research only questions that could change the decision.
+For production, probe critical uncertainties that remain. Honor requests to skip tests and label
+unverified assumptions. Respect a named tool. If it can't do a required step, explain the gap and
+propose the smallest workable addition.
 
 **Choose a default for each distinct need.** Tell the user which tool handles each stage and why it
 fits their brief. When there is a real tradeoff, show the recommended route first alongside the best
@@ -36,11 +38,12 @@ where possible and make the unanswered choices easy to reply to together. Adapt 
 | Workers | May I split reference study, making and independent QA among workers? How many may run at once across all roles? | Two at once, or zero for solo |
 | Detail | How many maker refinement passes per asset after the first build? | Two, form then finish |
 | Checks | How many model or art review passes per asset? | Two, technical then visual |
-| Previews | Shall we do two rounds of four per category and count them toward the total? | Yes, eight per review across two categories |
+| Previews | How many rounds and items per category? Do they count toward the order? | Two rounds, eight per review across two categories, included |
 | Delivery | How many per production grid? | Nine in a 3×3 grid |
 
-Calculate the actual preview count for the user. Get agreement to that scope when it exceeds a local
-sample limit. Suggest pass counts appropriate to complexity. Resolve material gaps before making assets.
+Use the agreed preview plan. By default, propose two rounds of up to four per category, included
+in the order. Show counts per round and in total. Get agreement before exceeding a local sample limit.
+Suggest pass counts appropriate to complexity. Resolve material gaps before making assets.
 Never infer delegation permission from the example. With consent, use a separate reference worker first,
 then split creation and review across the approved workers. Count every active role against the lower
 of the user's cap and runtime capacity. Reuse workers within their authorization. With one slot, serialize
@@ -55,36 +58,38 @@ exceptions, uncertainties, construction rules and matching visual tests. Use the
 Without references, derive provisional checks from the brief and calibrate them on the previews.
 
 Summarize the chosen route and style for the user. Resolve conflicting directions before building.
-Use [Making and checking](references/production.md) to turn the notes into concrete maker and QA assignments,
-benchmark alternatives and select the fastest route that passes. Keep reusable settings, commands, style
-rules and regression checks in the project's agreed workflow location, or return them in chat if no writing
-is requested. Keep experiments and pending changes separate from accepted rules.
+Use [Making and checking](references/production.md) to assign work and check the actual exports.
+Benchmark alternatives only when choosing between viable routes or tuning performance.
+Keep reusable settings, commands, style rules and regression checks in the project's agreed workflow
+location, or return them in chat if no writing is requested. Keep experiments and pending changes
+separate from accepted rules.
 
 ## Calibrate across categories
 
-1. **Round one.** Make four distinct, finished assets **per category**, with all requested maps, editable
-   sources, exports and checks. Cover a typical subject and difficult cases. Use the requested count as
-   a ceiling. For a smaller set, shorten or omit rounds as needed. Never manufacture extras to fill a grid.
-2. **Review together.** Wait for every category in this round to finish. Show labeled 2×2 grids in the
-   main chat, with comparable reference views alongside and links to the outputs. Ask which categories
+1. **Build the current round.** Follow the agreed count for each category. Cap it at the category's
+   remaining quantity and skip completed categories. Never make extras to fill a grid. Choose distinct
+   subjects covering typical and difficult cases. Finish all requested maps, sources, exports and checks.
+2. **Review together.** Wait for every category in this round to finish. Show labeled grids in the
+   main chat (2×2 for four), with comparable reference views and links to the outputs. Ask which categories
    are approved and which IDs need changes. Stop here. Silence, QA success and partial approval leave
    the remaining categories pending.
 3. **Handle tweaks.** Freeze all unaffected work. Clarify an ambiguous mark or conflicting instruction
    before changing the scope. Run only the maker and checks needed for the flagged category and IDs.
-   Keep approved files and views intact. Diagnose the cause, amend that category's
-   preview recipe and add a test that would have caught the miss. Use the amended recipe for the repair.
-   Show before and after, explain the rule change and wait for approval of the new revision. Repeat
-   for any other flagged categories. Carry accepted fixes forward without broadening their scope.
-4. **Round two.** Only after every category has approval, make four **new** finished assets per remaining
-   category. Test whether the same rules transfer to different subjects. Repeat the joint review and
-   targeted repair process. Never start the next round early for an approved category.
+   Keep the same ID and preserve earlier files and views. Keep personal touches local to that ID.
+   Diagnose defects. If one could recur, try a candidate recipe change and a check that catches it.
+   Verify the repair and preserved traits. Show before and after, explain the scope and wait for
+   approval of the revision before adopting any reusable fix for the affected category.
+4. **Advance together.** Wait for every category in this round to be approved. If another round is
+   agreed and subjects remain, test the recipe on new subjects and repeat the joint review.
+   Count each included preview ID once toward its category total, even after repairs.
 
 ## Continue in batches
 
-After all preview approvals, report how many unique assets remain. If work remains or the run is open-ended,
-ask whether to stop, produce a fixed quantity or keep going until stopped. Confirm the batch size, category
-mix and whether to pause after each grid or continue automatically. Offer a mix proportional to remaining
-counts if none was specified. An explicit choice with the final approvals is sufficient.
+After all preview approvals, report how many unique assets remain per category and in total.
+If work remains or the run is open-ended, ask whether to stop, produce a fixed quantity or keep going
+until stopped. Confirm the batch size, category mix and whether to pause after each grid or continue
+automatically. Offer a mix proportional to remaining counts if none was specified. An explicit choice
+with the final approvals is sufficient.
 
 - Dispatch only the current batch. Show the actual results inline in the main chat after each batch,
   normally nine labeled items in a 3×3 grid. Include file links, counts and any failures. Use a smaller

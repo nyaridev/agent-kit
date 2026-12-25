@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: established-workflow
+expected_outcome: |
+  Reuses a proven route while retaining checks on the delivered artifact.

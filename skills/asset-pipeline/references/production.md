@@ -44,18 +44,21 @@ with stable labels outside the artwork. Inspect the finished grid for swapped la
 
 ## Improve time to a passing result
 
+Use this comparison when choosing between viable routes or tuning a bottleneck. For a proven
+workflow that still meets the brief and budget, go straight to making and checking the output.
+
 1. Pick one representative item from the current round. Keep subject, target size, required passes,
    acceptance tests and presentation constant. Compare viable routes in scratch using the same input.
    When the tool is fixed, vary the method within it.
 2. Measure startup, build, detail, export, preview, review and rework. Compare intact outputs and count
    failures. Separate one-time setup from per-item cost. For repeated runs use a short sample and
    compare median wall time per passing asset, including failed attempts. Track peak memory if it limits
-   concurrency. Keep a slower route when it alone passes.
+   concurrency. Choose the fastest route that passes all required checks.
 3. Change one bottleneck at a time. Try one process per batch, shared lighting and materials, cached
    intermediates keyed by inputs, or cheap shape checks before expensive bakes. In a reused process
    reset per-item state and verify that no geometry, palette or output path leaked from the previous ID.
-4. Check the winning route on another scheduled subject. Retain the simpler route when the gain is noise.
-   Record the settings, evidence, limitations and the reason to retest. Revisit when the next preview
+4. Check the winner on another scheduled subject if available. Keep the simpler route when the gain
+   is noise. Record the settings, evidence, limitations and the reason to retest. Revisit when the next preview
    exposes a failure, quality changes or throughput drops. Stop tuning when the budget is met or gains
    disappear. Keep experiments isolated while a correction awaits user approval.
 
