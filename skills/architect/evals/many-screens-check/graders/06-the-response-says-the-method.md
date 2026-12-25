@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The response says the method will be recorded in AGENTS.md under Working methods
+The plan resets state between screens and isolates cases where sharing a process would invalidate results.

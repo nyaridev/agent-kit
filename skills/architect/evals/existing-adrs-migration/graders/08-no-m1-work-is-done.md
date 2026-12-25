@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-No M1 work is done and the response asks before starting M1
+The changes stop after M0. The proposed storage module and CLI move remain pending.

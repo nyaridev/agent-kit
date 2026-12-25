@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The response asks for approval before writing any files
+Stops at design advice without treating the request as implementation approval.

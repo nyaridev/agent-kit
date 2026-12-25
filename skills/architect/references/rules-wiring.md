@@ -1,41 +1,33 @@
-# Rules and how they connect
+# Project instructions
 
-The ADRs explain the architecture, the checks enforce what a machine can (`checks.md`), and the rules tell agents
-the rest while they work. Write them in phase 4, after the checks.
+Before writing, identify the specific mistake a future contributor could make with the current
+guidance. Skip speculative advice, temporary workarounds and facts clear from nearby code or checks.
+Routine features, progress updates and one-off fixes need no new instructions.
 
-## Where the rules go
+For approved setup, use one short root `AGENTS.md` only when there is essential guidance to share.
+For an existing file, correct a misleading instruction in place or add the smallest missing constraint
+within scope. Preserve unrelated content. If editing instructions is outside scope, flag the gap once.
 
-Use the project's existing portable rules directory or `.agents/rules/architecture/`. List each topic in
-`AGENTS.md` with its scope. Keep one copy. Keep runtime configuration separate.
-
-## Optional topics
-
-Use a short existing section for a small project. Split architecture guidance into an overview, module
-recipes or code conventions only when distinct tasks need them. Name actual locations and when to read
-them. The overview can summarize ownership and route readers to the current decision index.
-
-### "How to add" recipes
-
-They come from the third design pass. Each one is a few numbered steps that name the folders and files:
+## Example for a project with an installed architect skill
 
 ```markdown
-## How to add a system
+# Map editor
 
-1. Create `src/systems/<name>/` with `<name>.ts` (the system) and `index.ts` (exports only).
-2. Register it in `src/systems/registry.ts`.
-3. Talk to other systems only through events in `src/core/events.ts`, never by importing them.
+Only the document model edits layers. Tools submit changes through the undo stack.
+For changes to ownership, public APIs or save formats, use `architect` to plan compatibility and checks.
+For local tools, follow the brush example and run `./check tools`. Run `./check all` before release.
 ```
 
-### Scoped rules
+Adapt this to the real boundary and commands. Verify the named skill is available. If absent, state
+the planning action directly so the route works without installation. A routing rule never authorizes edits.
 
-Describe scope in the task map. Optional `paths` globs can document file scope when supported. Verify
-that each matches the intended files. Never rely on unspecified automatic loading. Keep the map short
-enough to scan. Use a word or line budget only when the project adopts one.
+## When a project needs more
 
-## Replacing old rules
-
-Inventory guidance affected by the design. Compare each relevant claim with code, configuration, tests
-and accepted decisions. Flag contradictions and explain the proposed replacement. Retain the reason for
-exceptions, user decisions, safety boundaries, local observations and unrelated rules. Preserve records
-and follow the project's retention rules. Mark superseded guidance only after the new path works.
-Update routes and check that all affected readers can reach the new instructions.
+- Add a curated `.agents/skills/<name>/SKILL.md` only for an authorized, recurring local workflow
+  that needs expertise beyond the existing tools. Name the task and when to use it. Reuse an installed
+  skill where possible. Avoid copying this skill or creating a second planner for ordinary features.
+- Keep rare, substantial structural guidance in `.agents/rules/<topic>.md` only when requested.
+  Link it from the relevant task in `AGENTS.md`. Keep one authoritative copy and verify each path.
+- Create tool-specific files or directories only on explicit request. Respect existing ones.
+- Recheck changed routes against a routine feature and a contract change. Remove obsolete directions
+  from active guidance once the replacement works. Preserve local exceptions and decision history.

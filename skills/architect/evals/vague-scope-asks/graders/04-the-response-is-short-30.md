@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The response is short: 30 lines or fewer
+Asks only for decisions that affect the design, without an unrelated intake questionnaire.

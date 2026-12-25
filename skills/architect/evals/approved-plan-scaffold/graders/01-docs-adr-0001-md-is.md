@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-docs/adr/0001-*.md is Accepted and has Context, Decision, Options considered and Consequences sections
+The approved decision explains the CLI and core boundary, its reason and cost, with a stable 0001 identifier and accepted status.

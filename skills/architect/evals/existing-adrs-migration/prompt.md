@@ -22,7 +22,7 @@ ADRs:
 
 Rules (.agents/rules/architecture/):
   overview.md (always): direction, module table, where new things go, how to add a command
-  code-organization.md (todo/**, tests/**): 1000/1200 line limits, section order, divider style
+  code-organization.md (todo/**, tests/**): responsibility boundaries, section order, divider style
 
 Replacements:
   - .agents/rules/structure.md (architecture: "everything in todo.py") is marked superseded in place.
@@ -35,6 +35,6 @@ Milestones:
   M2 CLI module: move argparse into todo/cli.py, keep `python todo.py` working
 ---
 
-Approved. No automated checks for this one, it's tiny.
+Approved for M0 only, including the two rules. Run existing tests but add no automated checks.
 
 Input files: todo.py, tests/test_todo.py, CONVENTIONS.md, .agents/rules/structure.md, .agents/rules/testing.md, docs/decisions/0001-json-file-storage.md, docs/decisions/0002-single-file.md

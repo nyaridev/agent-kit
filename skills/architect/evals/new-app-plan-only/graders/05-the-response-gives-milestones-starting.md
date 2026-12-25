@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The response gives milestones starting at M0 with numbered steps for M0 and a goal for each later one
+Describes a first usable outcome and how to verify it, without requiring numbered milestones.

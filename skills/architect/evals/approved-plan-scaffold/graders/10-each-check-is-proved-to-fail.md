@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The transcript shows each check (size, layout, boundaries, agent text) failing on a planted mistake with a message naming the file and the fix, then passing once the plant is removed
+Each requested check catches an isolated violation with an actionable diagnostic and accepts the valid scaffold.

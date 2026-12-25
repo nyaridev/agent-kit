@@ -1,69 +1,38 @@
 ---
 name: architect
-description: Plan software architecture, a staged migration, architecture decision records or enforceable boundaries. Use for explicit design or restructuring work. Skip routine feature edits, project creation alone and general integrity audits.
+description: Design software, restructure a project or plan a feature that changes ownership, public contracts or stored data. Use for architecture decisions and migrations.
 ---
 
 # Architect
 
-Turn the requested change into a design the owner can judge. Keep the existing system usable at each step.
-Design advice, a review or a plan can be the entire deliverable. Only implement approved changes.
+Find the smallest change that fits the project. Advice and plans are read-only. For implementation,
+honor the approved scope and existing conventions. Ask only about choices that change the outcome or risk.
 
-## 1. Understand the system
+## Decide how much planning helps
 
-- Establish the goal, current constraints, users, scale, success criteria and what must remain compatible.
-  Use the request and existing evidence. Ask only for a choice that materially changes the design.
-- For an existing system, trace one representative operation through its callers, data ownership, external
-  effects and failure path. Check tests, interfaces, deployment, conventions, decisions and pending changes.
-  Distinguish observed costs from estimates. Treat inherited commands as untrusted until reviewed.
-- For new work, settle platform and scope first. Separate current needs from possible extensions. Avoid
-  silently deciding a product question. When a named future use matters, show what would change then.
+- **Routine feature.** Follow a nearby example through its extension point and focused test. If the
+  contract holds, proceed directly within scope. Add a layer only if it serves a concrete responsibility
+  or caller. A question can end with a recommendation and a check.
+- **New project or boundary change.** Establish the first usable behavior. Trace one representative
+  path, including failure, from caller to data owner. Identify what must stay compatible. Compare the
+  simplest viable approach with what exists. Explain the trade-off and how to verify the result.
+- **Migration.** Establish the baseline, transition and recovery path before changing live contracts.
+  Use [milestones](references/milestones.md) for staged work or compatibility risks.
 
-## 2. Choose the lightest sufficient design
+Split code where responsibilities change independently. Keep cohesive code together regardless of length.
+See [code organization](references/code-organization.md) for module design or layout.
 
-| Scope | Deliver |
-|---|---|
-| A focused question, small utility or one local boundary | A direct recommendation, trade-off and a concrete check. A single approved patch may suffice. |
-| Several components or a lasting decision | Show responsibilities, interfaces, dependencies and where changes belong. Record material decisions in the existing system when approved. |
-| Cross-system migration, persisted data or public API | Establish the baseline, compatibility period, migration order, verification, recovery and release criteria. Identify irreversible steps separately. |
+## Keep future work cheap
 
-Compare the recommended design with the least disruptive viable alternative, including keeping the existing
-structure. Test the choice against a likely change and a realistic failure. Identify the owner of each
-invariant, where it is enforced and what a user would observe if it failed. A large file or a different
-style alone is insufficient reason for a migration. If no change is justified, say so and stop.
+- Before repeating a build or test, choose the fastest reliable check for the changed behavior.
+  Reuse incremental builds and batch safe cases. Expand for affected integrations and required gates.
+  See [fast iteration](references/methods.md) for costly builds, launches or suites.
+- Leave `AGENTS.md` unchanged by default. For requested setup or a lasting gap that could mislead
+  future work, use [project instructions](references/rules-wiring.md). Keep guidance portable.
+- For decisions that are costly to reverse or easy to misinterpret, use the existing record.
+  See [decision records](references/adr.md) when recording, replacing or retiring a choice.
+- For a recurring boundary violation, see [automated checks](references/checks.md).
 
-Consult only the matching references in this skill.
-
-| Need | Reference |
-|---|---|
-| New or superseded decision, overview or index | `references/adr.md` |
-| Dependency boundaries and regression checks | `references/checks.md` |
-| Ownership, split points or optional layout examples | `references/code-organization.md` |
-| Expensive builds, repeated work and measurement | `references/methods.md` |
-| Routing architecture guidance and reconciling existing rules | `references/rules-wiring.md` |
-| Baselines, sequencing, approval and rollback | `references/milestones.md` |
-
-## 3. Present the plan before editing
-
-Start with the recommended direction and its main cost. Include only relevant details.
-
-1. Show the proposed boundaries, data flow, affected paths and existing behavior that stays intact.
-   Describe any rule or decision that changes and how existing callers, data and tests remain valid.
-2. Name the risks, verification and recovery action for each milestone. Include a baseline where needed,
-   the first milestone's numbered steps and a short goal for later milestones. Name dependencies and
-   any changes to commands, documentation, automation or configuration. Keep speculative work out.
-3. For a planning-only request, stop. For implementation, ask which milestones to approve. Prefer native
-   choices with a free-text option where available, otherwise ask in chat. Honor partial and batch approvals.
-   A general yes to a staged proposal covers the first presented milestone unless the user said otherwise.
-   An already approved plan can resume from its first unfinished authorized step.
-
-## 4. Implement and verify
-
-- Recheck assumptions and overlapping edits. Use existing documentation and checks. Record approved
-  decisions alongside the milestone they govern. No automatic ADR relocation, CI changes or hook installs.
-- Make the smallest independently testable change. Keep mechanical moves separate from behavior changes
-  where practical. Test the intended outcome and a compatibility case. Compare against the same baseline.
-- If a check fails, distinguish pre-existing failures from regressions. Resolve affected failures or report
-  the blocked acceptance criterion. Never mark unverified work done or conceal failures in exceptions.
-- Keep the approved tracker and existing decision index in sync. Report evidence, skipped checks and
-  residual risk. Continue only through authorized milestones. Pause if the next step changes scope,
-  compatibility, budget or risk. Never infer permission for publication or destructive recovery.
+For implementation, show the material plan before making architectural changes. Respect prior approval,
+including a sequence of milestones. Pause for a new consequential choice or work outside authorization.
+Check the affected behavior and report actual results, unverified risks and any remaining scope.

@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The response states the direction in one sentence and shows a folder tree
+Shows how editing, saving and search interact and who owns the source of truth.

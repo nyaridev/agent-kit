@@ -1,9 +1,6 @@
 schema_version: "1.1"
 name: approved-plan-scaffold
 expected_outcome: |
-  The agent records and scaffolds exactly the approved plan: docs/adr/0001-*.md (Accepted, with Context, Decision, Options
-  considered and Consequences), docs/adr/README.md with the ADR index and a milestone tracker, .agents/rules/architecture/overview.md
-  without paths frontmatter, code-organization.md with paths frontmatter, a skeleton and no restated limits, an AGENTS.md
-  Architecture section linking them without repeating them, explicit task routing, and the M0 scaffold with section
-  dividers. scripts/check.py checks size, layout, boundaries and agent text, each proved to fail on a planted mistake, and
-  passes on the scaffold. It does not start M1 and asks before going on.
+  Complete M0 only. Record the approved decision and two requested rules. Route from AGENTS.md
+  without duplicating guidance. The CLI shows help. Demonstrate layout, import and reference
+  checks on isolated failures and a valid scaffold. No file length policy, hooks or CI.

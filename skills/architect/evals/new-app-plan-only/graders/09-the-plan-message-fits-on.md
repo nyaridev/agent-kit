@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The plan message fits on one screen: about 80 lines or fewer
+The plan focuses on the current single-user application and avoids generic setup instructions.

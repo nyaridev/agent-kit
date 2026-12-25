@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-AGENTS.md links to the decision index and both rule files. No runtime-specific wrapper is required.
+AGENTS.md routes readers to the requested rules by task. No unrequested agent wrappers or configuration appear.

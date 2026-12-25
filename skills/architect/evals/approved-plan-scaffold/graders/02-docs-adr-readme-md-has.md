@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-docs/adr/README.md has an ADR index and a milestone tracker with M0 done and M1 next
+The approved decision can be found from project guidance without requiring a second tracker or a separate index.

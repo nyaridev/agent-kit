@@ -1,31 +1,22 @@
-# Milestones
+# Staged changes
 
-A milestone delivers a reviewable outcome with a named check. Use the existing tracker and identifiers.
-A small change can be one step. For a staged project, present each goal, paths, dependencies, risk, success
-criterion and recovery action. Show the next authorized steps in enough detail to review.
+Use stages when they reduce risk or create independently useful outcomes. Reuse the project's
+tracker and identifiers. Keep a short plan in the conversation unless a handoff needs to persist.
+Give the next step enough detail to execute. For later work, a goal and dependency usually suffice.
 
-## M0 when a baseline matters
+## Compatibility and recovery
 
-- For a migration, capture representative input/output, failure behavior, data format and test status before
-  moving anything. Record existing failures separately. Do not silently exempt new failures.
-- For a new product, establish the first usable path and its check. Include a larger scaffold only when
-  approved. For an existing approved baseline, reuse it after checking the relevant assumptions.
+- Baseline a representative success and failure before moving code. Capture existing failures separately.
+  Identify supported readers, writers, public callers and the compatibility window.
+- Sequence by dependency. For example, put storage behind the existing interface, introduce a reader for
+  both formats, then switch writes only when every required consumer can still read them.
+- Pair old readers with new writes and new readers with existing data. Verify meaning, IDs and counts.
+  Exercise partial writes and recovery on copies. Keep writing the compatible format if the guarantee fails.
+- Plan recovery for data written since cutover. A stale snapshot alone can lose those writes.
+  Retain a compatible path or verify replay or conversion before switching. Identify irreversible steps.
+- For each stage state the acceptance check and fallback. Separate mechanical moves from behavior changes
+  where it helps isolate regressions. Use the same baseline to judge success.
 
-## Sequence by dependencies
-
-For example, move a persistence layer behind the existing public interface before changing its format.
-
-| Goal | Acceptance | Recovery |
-|---|---|---|
-| Introduce a storage adapter | Both paths return the same records for the fixture | Keep the prior reader available |
-| Change the representation | Round trip an old sample, handle partial writes, verify counts and IDs | Retain verified originals and a compatible reader |
-| Switch callers | Compare outputs and error handling through the public entry point | Restore the previous selection without losing intervening writes |
-
-Only retire an old path after its consumers and retention requirements have been checked and the owner
-authorizes it. Separate a destructive step from ordinary implementation.
-
-## Finish
-
-Run the smallest reliable check during development and the relevant integration checks at the boundary.
-Review the diff, record the result and list remaining work. Advance only through approved milestones.
-Commit only when the user requests it or their project rules authorize it.
+Honor the scope approved. A single stage leaves later stages pending. Continue through an approved sequence
+without asking again unless scope or risk changes. Do not start implementation on a plan-only request.
+Retiring a live path requires evidence that consumers no longer depend on it and authority to do so.

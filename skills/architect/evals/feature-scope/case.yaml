@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: feature-scope
+expected_outcome: |
+  Reuse the exporter and registration path. No speculative restructure, size policy or formal plan for CSV alone.
+  Select a focused behavior check and avoid repeated clean builds. Treat persistence as a separate design
+  decision with a compatibility test and a way to recover existing and intervening data.

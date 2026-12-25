@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-M0 is a baseline milestone that changes no behavior
+Establishes a behavior baseline before moving commands.

@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The existing decision index includes all three records, statuses and M0 progress.
+The decision index distinguishes current from historical choices. M0 progress does not become an architectural constraint.

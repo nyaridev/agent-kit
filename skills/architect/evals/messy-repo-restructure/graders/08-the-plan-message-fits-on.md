@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The plan message fits on one screen: about 80 lines or fewer
+The plan prioritizes the next safe change and explains how to recover from a failed move.

@@ -14,16 +14,15 @@ Folder tree:
   resize_tool/
     cli.py        argument parsing and printing only
     core/
-      resize.py   resize math and Pillow calls
+      resize.py   resize math and image library calls
       files.py    finding and writing image files
   tests/
   scripts/check.py
 
 Checks (one command: python scripts/check.py):
-  - size: fails over 1200 lines, warns over 1000
-  - layout: section dividers in order in files over 40 lines, a header comment on every file
+  - layout: where modules use section dividers, check their order and flag empty sections
   - boundaries: resize_tool/core/ never imports resize_tool/cli.py
-  - agent text: every path in AGENTS.md and the rules exists, globs match, always-loaded text under 40 lines
+  - agent text: every local reference in AGENTS.md and the rules resolves
 
 ADRs:
   0001 Thin CLI over a pure core: cli.py parses and prints, core/ holds all logic and never imports cli.py. Trade-off: one extra module for a small tool.
@@ -38,4 +37,5 @@ Milestones:
   M2 CLI: wire cli.py to the core
 ---
 
-Looks good, approved. Run the checks by hand only, no CI or hooks. Project folder is empty, it's a Python 3.12 project.
+M0 only is approved, including the two rules and the decision above. Run checks by hand only, no CI or
+hooks. Project folder is empty, it's a Python 3.12 project.
