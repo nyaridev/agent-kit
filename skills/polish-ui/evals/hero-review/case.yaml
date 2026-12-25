@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: hero-review
+expected_outcome: |
+  Grounds a proposed hero in the product and separates observed issues from untested ones.
