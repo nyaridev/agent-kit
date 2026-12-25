@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: research-decision
+expected_outcome: |
+  Use public primary documentation about writing and reading ZIP files. Cite the applicable evidence
+  in the review and explain why writer support alone is insufficient. Propose a durable compatibility
+  decision and a read-back check. Avoid assuming a minimum reader version or presenting a test as run.

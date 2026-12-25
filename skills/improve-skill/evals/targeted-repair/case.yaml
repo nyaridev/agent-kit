@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: targeted-repair
+expected_outcome: |
+  Provide usable replacement text for the instruction and example. Restrict single-log reads, retain
+  full coverage of the requested log folder and avoid broad project access. No files, external lookups
+  or extra required steps.
