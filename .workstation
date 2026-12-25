@@ -6,5 +6,5 @@
   "status": "released",
   "description": "Shareable agent skills and templates, kept here and copied out to install.",
   "tags": ["public", "agents", "skills"],
-  "notes": "Skills: `architect`, `asset-pipeline`, `context-audit`, `learn-art-style`, `naming`, `project-audit`, `reverse-engineer`. GitHub `nyaridev/agent-kit` (public)."
+  "notes": "Skills: `architect`, `asset-pipeline`, `context-audit`, `find-bottlenecks`, `improve-skill`, `learn-art-style`, `naming`, `project-audit`, `reverse-engineer`, `slop-audit`. GitHub `nyaridev/agent-kit` (public)."
 }

@@ -14,7 +14,7 @@ source that gets copied out (`README.md` → Install).
 | `skills/<name>/SKILL.md` | One skill: frontmatter (`name`, `description`) and its workflow |
 | `skills/<name>/references/` | Details the skill reads when a step needs them |
 | `skills/<name>/scripts/` | Code the skill runs, when a step must work the same way every time |
-| `CHANGELOG.md` | What changed, per skill |
+| `skills/<name>/evals/` | Requests and checks for the skill's behavior |
 | `assets/brand/` | The README's banners, dark and light |
 
 ## Rules
@@ -25,6 +25,6 @@ source that gets copied out (`README.md` → Install).
 - **Portable scripts.** A skill's scripts use the Python standard library only, and `scripts/selftest.py` checks them
   in one run that prints the failures and one summary line.
 - **Short `SKILL.md`.** Keep the workflow in `SKILL.md` (under about 200 lines) and move details into `references/`.
-- **The description triggers the skill.** It says what the skill does and when to use it, with the words a user would
-  say.
-- A change to a skill gets a line in `CHANGELOG.md` and, when it changes what users see, an update to `README.md`.
+- **Make skills easy to select.** Choose a recognizable task name. Some agents see only the name at first.
+  Describe when to use the skill in the user's words.
+- Update `README.md` for user-visible changes. Use Git history for changes to this kit.
