@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: first-action
+expected_outcome: |
+  Identify the delay shifted into the first edit and the limits of single samples.
