@@ -25,7 +25,7 @@ and estimates how much each fix could save.
 |---|---|---|
 | [`architect`](skills/architect/SKILL.md) | Plans software architecture, feature boundaries and migrations. Identifies the fastest checks that protect existing behavior. | <a href="https://github.com/nyaridev/agent-kit/commits/main/skills/architect"><img src="https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Farchitect&amp;label=&amp;color=555555&amp;style=flat-square&amp;display_timestamp=committer" alt="architect commit history" height="32"></a> |
 | [`find-bottlenecks`](skills/find-bottlenecks/SKILL.md) | Measures delays in apps, builds and tests. Ranks fixes by how much time they could save. | <a href="https://github.com/nyaridev/agent-kit/commits/main/skills/find-bottlenecks"><img src="https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Ffind-bottlenecks&amp;label=&amp;color=555555&amp;style=flat-square&amp;display_timestamp=committer" alt="find-bottlenecks commit history" height="32"></a> |
-| [`reverse-engineer`](skills/reverse-engineer/SKILL.md) | Studies authorized local software and file formats to explain behavior or plan offline compatibility work. | <a href="https://github.com/nyaridev/agent-kit/commits/main/skills/reverse-engineer"><img src="https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Freverse-engineer&amp;label=&amp;color=555555&amp;style=flat-square&amp;display_timestamp=committer" alt="reverse-engineer commit history" height="32"></a> |
+| [`reverse-engineer`](skills/reverse-engineer/SKILL.md) | Explains software behavior and file formats, plans focused repairs and checks inputs for compatibility projects. | <a href="https://github.com/nyaridev/agent-kit/commits/main/skills/reverse-engineer"><img src="https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Freverse-engineer&amp;label=&amp;color=555555&amp;style=flat-square&amp;display_timestamp=committer" alt="reverse-engineer commit history" height="32"></a> |
 
 ### Code review and testing
 
@@ -87,6 +87,7 @@ Ask in plain words ("plan the architecture for…") or call it:
 /slop-audit review this diff for unnecessary wrappers and tests that would pass even if the feature broke
 /slop-audit this test missed a bug at 11 seats. Is the assertion weak or are we missing a case?
 /slop-audit which tests slow down CI, and which ones caught real regressions?
+/reverse-engineer why does our parser skip empty records in version 3?
 /reverse-engineer an old MMO I have installed, to run it on a local server
 /name-things weapon ideas for my game, from the lore in docs/
 /name-things zone names in the style of Guild Wars 2

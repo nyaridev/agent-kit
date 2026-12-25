@@ -27,6 +27,7 @@ as they are needed. Keep future paths in a plan, outside the active task map.
 │  ├─ patched/<version>/       a changed copy, only if the route needs one; every change listed in AGENTS.md
 │  └─ tools/                   third-party programs (Ghidra, a debugger, asset viewers) and their projects
 ├─ _data/                      git-ignored: raw material gathered from the target and the web
+│  ├─ converted/<version>/     generated tables rebuilt from supplied inputs
 │  ├─ extracted/<version>/     assets, tables and code dumps pulled from the target's files
 │  ├─ crawled/<site>/          saved pages from wikis and fan sites, and what was parsed from them
 │  ├─ backup/                  the user's saves and settings, copied before the target first runs
@@ -50,21 +51,22 @@ Each subfolder is a project of its own (its own build file), so a rewrite in ano
 emulator without touching it. Each is designed before its first code (`architecture.md`). Each keeps its data files
 in its own `data/`; once two parts read the same data, it moves to `shared/data/`.
 
-## Data: raw in, ours out
+## Data
 
 | Kind | Where | In git | How another machine gets it |
 |---|---|---|---|
 | Raw: crawled pages, parsed crawl tables | `_data/crawled/<site>/` | no | not needed; `setup.bat crawl` fetches it again on request |
 | Raw: tables, text and assets extracted from the target | `_data/extracted/<version>/` | no | `setup.bat` runs the extract scripts on the user's copy |
-| Ours: values, tables, placements, formulas, names, in our own format | `game/<part>/data/` | yes | it's in the clone |
-| Ours: how each system works and the values it uses | `docs/findings/` | yes | it's in the clone |
+| Converted values and tables | `_data/converted/<version>/` | no | run the converter on supplied inputs |
+| Original data or outputs cleared for sharing (`boundaries.md` → Git handoff) | the part's `data/` | yes | included in the clone |
+| Findings and reproduction steps | `docs/findings/` | yes | included in the clone |
 
 - A converter in `tools/` turns raw data into our data files, and each file says where it came from in a header or
   a `source` field: the script, the raw source, its date. Re-run the converter rather than editing its output.
 - Our data files hold facts in our own schema. The target's assets (models, textures, sounds, music) and long texts
   (dialogue, quest text, descriptions) stay in `_data/extracted/`, and the code loads them from there at run time.
-- When a crawl adds something new, convert it into the data files and docs in the same milestone, so the crawl is
-  never needed again to build or run the project.
+- Record the converter command and required input version in `docs/sources.md`. Keep unverified data
+  out of examples and findings too. Use synthetic examples when possible.
 
 ## .gitignore
 
@@ -113,7 +115,7 @@ finish any work.
 | Target | <name>, version <x> (copy in `_sdk/target/<version>/`) |
 | Built with | <engine, language, packer>, or "not known yet (M1)" |
 | Route | <route> (ADR-0002), or "decided at the end of M1" |
-| Data | our data files (`game/<part>/data/`) and what made them; raw data in `_data/` |
+| Data | generated files in `_data/converted/`, converters listed in `docs/sources.md` |
 | Protocol | for online targets: what is known, or "not known yet" |
 
 ## Folders
@@ -173,7 +175,7 @@ versions, and the same data. Everything in the git-ignored folders comes from on
 | Where it comes from | Examples | Recorded in |
 |---|---|---|
 | Fetched | `_external/` repos, `_sdk/tools/` programs | `setup.bat` (URL, commit or version) and `docs/sources.md` (licence, what it's for) |
-| Made by our scripts | `_sdk/patched/`, `_data/extracted/`, decompiler output | the script in `tools/`, called by `setup.bat` or its launcher |
+| Made by our scripts | `_sdk/patched/`, `_data/extracted/`, `_data/converted/`, decompiler output | the script in `tools/`, called by `setup.bat` or its launcher |
 | Supplied by the user | `_sdk/target/<version>/` | `docs/sources.md`: the version, where it came from, SHA-256 of its main files (`check.bat` compares them) |
 | The user's own saves and settings | `_data/backup/` | the journal: what was copied from where, before the target's first run; never rebuilt |
 | Crawled, only on request | `_data/crawled/` | the crawl script and `docs/sources.md`; `setup.bat crawl` runs them |
@@ -186,9 +188,8 @@ Rules:
   needs (`rust-toolchain.toml`, `.python-version`, or a line in `AGENTS.md`).
 - Local settings files (server config, passwords, paths) are git-ignored; commit a `<name>.example` beside each, and
   `setup.bat` copies it when the real one is missing.
-- Crawls run only with `setup.bat crawl` or their own launchers: what the project uses from them is already in its
-  data files and docs, sites change, and fetching them again on every machine is impolite. A site may have changed
-  since, so a new crawl can differ; the crawl date in `docs/sources.md` says which one the data files came from.
+- Run crawls only on request through `setup.bat crawl` or their own launchers. Document any inputs the
+  user must supply separately and the crawl date, since sites change.
 - Validate prerequisites on every run. Skip a component only after checking its recorded identity,
   version and content. Treat partial installs, mismatched versions and interrupted downloads as failures.
   Preserve existing files. Stage any approved downloads separately and verify against trusted release

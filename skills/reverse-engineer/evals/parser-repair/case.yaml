@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: parser-repair
+expected_outcome: |
+  Plans a focused parser fix with a regression case and the existing pytest suite. Adds no project
+  scaffolding, tooling migration or unrelated rules and writes no files.

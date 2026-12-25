@@ -18,8 +18,8 @@ done checks.
 | boundaries | a line in a part's files matches a `BOUNDARIES` entry: a module uses one its design forbids | the allowed dependencies in the rules |
 | agent-text | a path in `AGENTS.md` or `.agents/rules/` doesn't exist, or a `paths:` glob matches no file; placeholders (`<part>`), globs and git-ignored paths are skipped | rules that drift from the project |
 | budget | the always-loaded text (`AGENTS.md`, rules without `paths:`) is over `ALWAYS_LOADED_BUDGET` non-blank lines, or a rule with `paths:` is over `PATH_RULE_BUDGET`; `boundaries.md` is a guardrail and stays whole | rules that grow |
-| outside-git | git tracks a file in `_sdk/`, `_data/` or `_external/`, or a repo in `_external/` or a program in `_sdk/tools/` has no line in `setup.bat` or a launcher | "git status shows nothing from…", "setup.bat covers it" |
-| target | a file in `docs/sources.md`'s target table (`_sdk/target/<version>/<file>`, SHA-256) differs from its hash, or a folder in `_sdk/target/` has no rows; warns when a listed file isn't copied yet. Hashes are streamed once per file per check. Use `--require-target` before consuming the target so missing inputs fail | "check your copy against the hashes" |
+| outside-git | Git inventory fails, Git tracks a file in `_sdk/`, `_data/` or `_external/`, or an external repo or tool has no setup or launcher entry | "git status shows nothing from…", "setup.bat covers it" |
+| target | a target row is malformed, a file differs from its recorded SHA-256, or a version folder has no rows. Missing files warn by default. Use `--require-target` before consuming a target to require records and all listed files | "check your copy against the hashes" |
 | launchers | a root `.bat` or `.cmd` isn't ASCII with CRLF line endings (a `.sh` has CR), a launcher has no row in `AGENTS.md`, or `AGENTS.md` names one that doesn't exist | "launchers are ASCII with CRLF" |
 | machine-paths | code or a launcher holds an uppercase drive letter (`D:/`) or a home folder (`/home/<name>`) | "never a path on one machine" |
 | decompiled | code in `game/` or `app/` (`CLEAN_DIRS`) holds a name a decompiler made up (`FUN_00401000`, `sub_401000`, `param_1`, `local_1c`, `undefined4`) | "write it, don't paste it" |
@@ -67,12 +67,17 @@ see it fail naming the file and the fix, remove the plant, and run it again. Rep
 
 ## Existing projects
 
-Adopt only checks agreed for the existing project. Keep its structure and conventions. What already breaks a check goes
-in `ALLOWLIST`, each entry naming the milestone that fixes it: `"size:tools/extract/main.py": "1381 lines, split in
+Adopt only checks agreed for the existing project. Keep its structure and conventions. For a project deliberately
+maintained without Git, set `REQUIRE_GIT = False` in its copy and omit the Git prerequisite from setup.
+The checker then walks the files and warns that tracking was not checked. For Git projects, restore access
+if inventory fails. Never disable verification to make a failing run pass.
+
+Existing violations can go in `ALLOWLIST` except for target and Git checks. Name the milestone that fixes each
+entry, for example `"size:tools/extract/main.py": "1381 lines, split in
 M5"`. The list only shrinks: the check fails on an entry that passes now, so the milestone that fixes it removes it,
 and no entry is added later.
 
-Then sort the old code rule (`code.md`) line by line, after opening the code or config each line talks about:
+Only for an approved rules migration, sort the old code rule (`code.md`) after checking each line against the code:
 
 | Class | The line… | What happens |
 |---|---|---|
@@ -81,7 +86,7 @@ Then sort the old code rule (`code.md`) line by line, after opening the code or 
 | check | is one a script can tell right from wrong on | becomes a check, then the line goes |
 | judgment | is true, needed before writing, and no check catches it | moves to the `code-organization.md` rule or a part's rule, in as few words as hold it |
 
-Folders listed in `AGENTS.md` as "later" leave it: they're in ADR-0001, and each gets its row when it's created.
+If adopting the scaffold's folder map, keep future folders in ADR-0001 until they exist.
 
 ## Running it elsewhere
 

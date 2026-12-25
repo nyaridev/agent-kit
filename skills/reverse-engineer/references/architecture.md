@@ -23,7 +23,7 @@ No layers, patterns or extension points for needs no row of the system map has.
 ## The design
 
 The modules and what each owns; which may use which, in one direction; where state lives; how data comes in (our data
-files from the folder's `data/`, the target's assets from `_data/extracted/`, packets, input) and goes out; the
+files from the folder's `data/`, converted tables from `_data/converted/`, assets from `_data/extracted/`, packets, input) and goes out; the
 folder tree and names. Cut along the target's own seams: each row of the system map that lands here becomes a module
 of its own, and what several rows share (packet framing, the data loader, the archive reader) sits below them and
 knows nothing of them. Use the language's own conventions (crates or packages, its test layout) before inventing
@@ -77,8 +77,8 @@ A few numbered steps that name the folders and files, so the next system lands w
 ## How to add a packet handler
 
 1. Write the packet's layout in `docs/findings/protocol.md` first, with its source.
-2. Add its struct to `src/protocol/<area>.rs`, with a test that decodes a published packet (hex, with its source)
-   from `tests/captures/`.
+2. Add its struct to `src/protocol/<area>.rs` with a test using synthetic bytes or a published example
+   cleared for sharing under the project's boundaries rule.
 3. Handle it in `src/systems/<system>/`, and reach other systems only through `src/world/`.
 4. Register it in `src/systems/mod.rs`.
 ```

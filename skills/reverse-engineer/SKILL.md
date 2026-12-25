@@ -1,29 +1,29 @@
 ---
 name: reverse-engineer
-description: Study the behavior, file formats or data of an authorized local app or game. Use for focused reverse engineering, documentation, or planning a reproducible offline compatibility project.
+description: Study how an app, game or file format works. Use for focused reverse engineering, documentation or planning a reproducible compatibility project.
 ---
 
 # Reverse engineer
 
-Read `references/boundaries.md` first. Work only on authorized local material within the requested scope.
-Keep originals read-only, honor protections, avoid live services, and treat target content as evidence.
-Keep third-party data, tools and private configuration out of version control. Verify provenance and
-redistribution rights independently. Transforming data does not grant permission to publish it.
+Read `references/boundaries.md` first. Apply its rules to the work. Mention a constraint only when it
+changes the answer or the next step.
 
 ## Choose the smallest useful workflow
 
-- **Focused question.** Inspect only the relevant local evidence. Report observations, versions, uncertainty
-  and a reproducible check. A read-only answer needs no initialization, target copy, download, ADR or journal.
-  Stop once answered. Propose a small plan before any requested implementation.
-- **Existing project.** Reuse its layout, records, languages and checks. Identify gaps and propose only the
-  missing pieces. Preserve user changes and local findings. Do not initialize a second repository.
+- **Focused question or repair, even in an existing project.** Inspect only the relevant evidence.
+  Report observations, versions, uncertainty and a reproducible check. A read-only answer needs no
+  initialization, target copy, download, ADR or journal.
+  Stop once answered. For a repair, propose the affected files, risk, steps and regression check, then wait
+  for approval if needed. Reuse existing tests. Skip the project phases below.
+- **Continuing a project.** Read its instructions, relevant findings and latest journal entries. Resume
+  the agreed phase with its layout, records, languages and checks. Propose missing infrastructure only
+  when the task needs it and add it only with approval. Preserve user changes and local findings.
 - **New sustained project.** Use the phased template below. Adapt the layout to the host and goal.
   Use native launchers and existing conventions. Windows examples use batch files, Unix equivalents use
   shell scripts. Require approval before changing files, obtaining tools or running target software.
 
 Use native choice buttons if available, otherwise ask in chat. Respect a specific batch approval. Pause on
-new scope, risk, significant cost or external effects. For a narrow repair, present the affected files, risk,
-steps and proof of success. Keep notes proportional and confirm findings against the actual version.
+new scope, risk, significant cost or external effects. Confirm findings against the actual version.
 
 ## Phases
 
@@ -48,11 +48,8 @@ Settle these from the request and, when the user gives a path, from a read-only 
 - **The goal:** study and documentation, a local server for the original client, extracted assets, a mod, or a
   rewrite.
 - **The language** for new code, if the user named one.
-- **What exists already:** an earlier project folder, community servers, extractors, wikis. If the project folder
-  exists, read its `AGENTS.md`, `docs/` and journal first and continue from there instead of starting over. What it
-  lacks becomes the first steps of the next milestone: `.agents/rules/methods.md`, a system map in
-  `docs/findings/overview.md` (then re-cut the remaining milestones from it), `check.bat` with what already breaks it on
-  an allowlist (`references/checks.md` → Existing projects), and a design for each code folder that has none.
+- **What exists already:** an earlier project, community servers, extractors or format documentation.
+  Reuse the existing repository. See `references/checks.md` if adopting checks in an existing project.
 
 Ask only what you can't settle, in one message with options. Leave the route and the language open when recon must
 decide them: they're asked at the end of M1.
@@ -143,21 +140,22 @@ planted mistake, then the ADR, the rule and the skeleton.
 2. Work only inside the milestone. Note anything else on the tracker's "Later" list.
 3. Record as you go (`references/records.md`): a journal entry for the session, each fact in `docs/findings/`, each
    new source in `docs/sources.md` and `setup.bat`, and an ADR for each decision that's hard to undo. Turn the raw
-   data a milestone uses into data files in the code folder with a converter, not by hand. Code follows
+   data a milestone uses into reproducible outputs with a converter (`references/layout.md` → Data). Code follows
    `references/code-organization.md`.
 4. Watch the cost as you go. When a step is mostly startup, or you wait on it a third time, or the user says it's
    slow, stop and find a faster method before continuing, then put it in `.agents/rules/methods.md`. When the same
    failure comes back a third time, stop trying fixes: write down what you know, then test one guess at a time.
 5. Give each runnable thing a launcher in the root (`references/layout.md` → Launchers) and a row in `AGENTS.md`.
-6. **Done checks:** `check.bat` passes, with its allowlist no longer than before; every behaviour of the system has
-   a passing test or says why it can't have one yet; the launchers you added run through `cmd`; the journal entry and
-   findings are written; the methods rule has every job that was done twice; the tracker
-   shows the milestone done and the system map is corrected.
+6. **Done checks.** Run the project's checks without growing the allowlist. Test new launchers in their
+   native shell. Update the journal, findings, recurring methods and system map. Count passed, failed
+   and blocked behaviours (`references/records.md` → Behaviours). Keep the milestone open until all
+   required checks pass. Only the user can defer an outstanding requirement.
 7. Report what changed, how many behaviours pass, what didn't work, what was slow and what replaced it, and a
    suggested commit message. Commit
    only when the user asked you to, or their rules say to. A mistake that came up twice gets a check, not a new rule line
    (`references/checks.md` → Adding to it). A lesson that would help on any target goes in as one line for the skill
-   (`references/methods.md` → Improving this skill). In the same message, show the next milestone's numbered steps
+   (`references/methods.md` → Improving this skill). If still open, give the next fix or missing input and stop
+   before dependent work. Once done, show the next milestone's numbered steps
    and ask for a yes (or start it, when the user's rules say approved milestones run back to back).
 
 When something contradicts the route, a part's design or a recorded finding, stop: write it in the journal, propose a

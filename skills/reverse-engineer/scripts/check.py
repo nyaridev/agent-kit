@@ -40,13 +40,15 @@ PATH_RULE_BUDGET = 60  # non-blank lines in each rule with paths:
 BUDGET_EXEMPT = (".agents/rules/boundaries.md",)  # guardrails stay whole
 ALLOWLIST = {}  # "check:path": "what breaks, and the milestone that fixes it"; it only shrinks
 IGNORED = ("_sdk", "_data", "_external")  # git-ignored; setup.bat rebuilds them
+REQUIRE_GIT = True  # Set False only for a project deliberately maintained without Git.
 
 # ── Types ────────────────────────────────────
 class Project:
     """The project root and every file git doesn't ignore, as posix paths relative to the root."""
 
-    def __init__(self, root):
+    def __init__(self, root, require_target=False):
         self.root = Path(root).resolve()
+        self.require_target = require_target
         self.files = _files(self.root)
 
     def text(self, path):
@@ -73,7 +75,7 @@ HOME = re.compile(r"(?<![\w.-])(?:(?:/home|/Users)/|\\Users\\)[\w.-]+")
 # names Ghidra and IDA make up: FUN_00401000, sub_401000, param_1, local_1c, undefined4
 DECOMPILED = re.compile(r"\b(?:thunk_FUN|FUN|DAT|LAB|PTR)_[0-9a-fA-F]{6,}\b|\b(?:sub|loc|unk|off|byte|word|dword|qword)_"
                         r"[0-9A-F]{6,}\b|\bparam_\d+\b|\blocal_[0-9a-f]*\d[0-9a-f]*\b|\bundefined[1248]\b")
-HASH_ROW = re.compile(r"^[ \t]*\|\s*`(_sdk/target/[^`]+)`\s*\|\s*`?([0-9a-fA-F]{64})`?\s*\|", re.M)
+HASH_ROW = re.compile(r"\|\s*`(_sdk/target/[^`|/]+/[^`|]+)`\s*\|\s*(`?)([0-9a-fA-F]{64})\2\s*\|")
 
 
 def _git(root, *args, stdin=None):
@@ -83,12 +85,16 @@ def _git(root, *args, stdin=None):
                               encoding="utf-8")
     except OSError:
         return None
-    return done.stdout if done.returncode in (0, 1) else None
+    if done.returncode == 0 or (args[0] == "check-ignore" and done.returncode == 1):
+        return done.stdout
+    return None
 
 
 def _files(root):
-    out = _git(root, "ls-files", "--cached", "--others", "--exclude-standard", "-z")
-    if out is not None:
+    if REQUIRE_GIT:
+        out = _git(root, "ls-files", "--cached", "--others", "--exclude-standard", "-z")
+        if out is None:
+            raise OSError("git ls-files failed. Check Git and the project checkout.")
         return sorted({p for p in out.split("\0") if p and (root / p).is_file()})
     skip = {".git", *IGNORED}  # no git: walk the tree instead
     return sorted(p.relative_to(root).as_posix() for p in root.rglob("*")
@@ -167,7 +173,7 @@ def _named_paths(text):
 def _ignored(root, paths):
     """The paths git ignores; a folder counts when a file inside it would be."""
     probe = {(p.rstrip("/") + "/x" if p.endswith("/") else p): p for p in paths}
-    out = _git(root, "check-ignore", "--stdin", stdin="\n".join(probe)) or ""
+    out = (_git(root, "check-ignore", "--stdin", stdin="\n".join(probe)) or "") if REQUIRE_GIT else ""
     hits = {probe[line] for line in out.splitlines() if line in probe}
     return hits | {p for p in paths if p.split("/")[0] in IGNORED}
 
@@ -266,11 +272,17 @@ def check_budget(pr):
 
 
 def check_outside_git(pr):
-    fails = []
-    tracked = [t for t in (_git(pr.root, "ls-files", "-z", "--", *IGNORED) or "").split("\0") if t]
-    if tracked:
-        fails.append((tracked[0], f"git tracks {len(tracked)} file(s) in {', '.join(IGNORED)}. Untrack them with "
-                                  "git rm --cached, and never force-add an ignored path."))
+    fails, warns = [], []
+    if REQUIRE_GIT:
+        inventory = _git(pr.root, "ls-files", "-z", "--", *IGNORED)
+        if inventory is None:
+            fails.append((".", "git ls-files failed. Restore Git access and verify tracked files again."))
+        elif inventory:
+            tracked = inventory.rstrip("\0").split("\0")
+            fails.append((tracked[0], f"git tracks {len(tracked)} file(s) in {', '.join(IGNORED)}. Untrack them with "
+                                      "git rm --cached, and never force-add an ignored path."))
+    else:
+        warns.append((".", "Git tracking check skipped for a non-Git project."))
     rebuilt = " ".join(pr.text(f) for f in pr.launchers()).replace("\\", "/")
     owned = [(f"{d.parent.name}/{d.name}", d) for d in (pr.root / "_external").glob("*/*") if d.is_dir()]
     owned += [(d.name, d) for d in (pr.root / "_sdk" / "tools").glob("*") if d.is_dir()]
@@ -278,13 +290,38 @@ def check_outside_git(pr):
         if name not in rebuilt:
             fails.append((folder.relative_to(pr.root).as_posix(), "isn't fetched or made by setup.bat or a launcher. "
                                                                   "Add its line, and its row in docs/sources.md."))
-    return fails, []
+    return fails, warns
+
+
+def _target_rows(text, fails):
+    """Validate each row in the File/SHA-256 table, including standalone target rows in older records."""
+    in_table = False
+    for number, line in enumerate(text.splitlines(), 1):
+        line = line.strip()
+        if re.fullmatch(r"\|\s*File\s*\|\s*SHA-256\s*\|", line, re.I):
+            in_table = True
+            continue
+        if "|" not in line:
+            in_table = False
+        if in_table and re.fullmatch(r"\|\s*:?-+:?\s*\|\s*:?-+:?\s*\|", line):
+            continue
+        if not in_table and not re.match(r"\|?\s*`?_sdk/target/[^|]*\|", line):
+            continue
+        match = HASH_ROW.fullmatch(line)
+        if not match:
+            label = line.strip("|").split("|")[0].strip()
+            fails.append((f"{SOURCES}:{number}", f"invalid target row for {label}. "
+                          "Use a backticked target file path and a 64-digit SHA-256."))
+            continue
+        yield match[1], match[3]
 
 
 def check_target(pr):
     """The user's copy of the target is the build the findings were made on."""
     fails, warns = [], []
-    rows = HASH_ROW.findall(pr.text(SOURCES)) if SOURCES in pr.files else []
+    rows = list(_target_rows(pr.text(SOURCES), fails)) if SOURCES in pr.files else []
+    if pr.require_target and not rows:
+        fails.append((SOURCES, "supply the recorded target hashes"))
     recorded = {"/".join(path.split("/")[:3]) for path, _ in rows}
     for folder in sorted(_source(pr.root, "_sdk/target").glob("*")):
         rel = folder.relative_to(pr.root).as_posix()
@@ -294,7 +331,8 @@ def check_target(pr):
     for rel, expected in rows:
         path = _source(pr.root, rel)
         if not path.is_file():
-            warns.append((rel, "missing source. Supply the recorded version before relying on it."))
+            issues = fails if pr.require_target else warns
+            issues.append((rel, "missing source. Supply the recorded version before relying on it."))
             continue
         if rel not in checked:
             checked[rel] = _sha256(path)
@@ -379,16 +417,16 @@ CHECKS = (
 )
 
 
-def run(root):
+def run(root, require_target=False):
     """Runs every check on the project at root; returns (failures, warnings) as 'check: path: message' lines."""
-    pr = Project(root)
     try:
+        pr = Project(root, require_target)
         for path in pr.files:
             _source(pr.root, path)
         _source(pr.root, "_sdk/tools")
         _source(pr.root, "_external")
     except (OSError, ValueError) as error:
-        return [f"source: review unsafe or inaccessible path ({error})"], []
+        return [f"source: cannot verify project inventory or inputs ({error})"], []
     fails, warns, allowed = [], [], set()
     for name, check in CHECKS:
         try:
@@ -413,13 +451,7 @@ def main(argv):
     parser.add_argument("root", nargs="?", type=Path, default=Path(__file__).resolve().parents[2])
     parser.add_argument("--require-target", action="store_true")
     args = parser.parse_args(argv[1:])
-    root = args.root
-    fails, warns = run(root)
-    if args.require_target and not fails:
-        source = _source(root, SOURCES)
-        if not source.is_file() or not HASH_ROW.search(source.read_text(encoding="utf-8")):
-            fails.append("target: supply the recorded target hashes")
-        fails.extend(line for line in warns if line.startswith("target:"))
+    fails, warns = run(args.root, require_target=args.require_target)
     for line in fails:
         print("FAIL", line)
     for line in warns:

@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 # ── Constants ────────────────────────────────
 sys.dont_write_bytecode = True  # leaves no __pycache__ in the skill folder
@@ -44,9 +45,10 @@ def _git(root, *args):
     subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
 
 
-def _scaffold(root):
+def _scaffold(root, use_git=True):
     """A project as M0 leaves it, from the templates in references/."""
-    _git(root, "init", "-q")
+    if use_git:
+        _git(root, "init", "-q")
     _write(root, ".gitignore", _block("layout.md", "## .gitignore"))
     _write(root, "AGENTS.md", _block("layout.md", "## AGENTS.md"))
     _write(root, ".agents/rules/boundaries.md", _block("boundaries.md", "## Rule text"))
@@ -68,6 +70,12 @@ def _scaffold(root):
 
 def _set(check, **config):
     return lambda root: [setattr(check, key, value) for key, value in config.items()]
+
+
+def _second_target(root, digest):
+    _write(root, "_sdk/target/1.0/data.bin", "data")
+    with (root / "docs/sources.md").open("a", encoding="utf-8") as sources:
+        sources.write(f"\n| `_sdk/target/1.0/data.bin` | {digest} |\n")
 
 
 def _cases(check):
@@ -114,6 +122,14 @@ def _cases(check):
             root, "game/server-emu/src/data/mod.rs", "//! Loads the item tables.\n" + "pub mod items;\n" * 50)),
         ("unsafe source row", "target", lambda root: _write(root, "docs/sources.md",
             "| `_sdk/target/1.0/../Game.exe` | `" + "0" * 64 + "` |\n")),
+        ("second valid target", None, lambda root: _second_target(root, hashlib.sha256(b"data").hexdigest().upper())),
+        ("truncated second hash", "target", lambda root: _second_target(root, "0" * 63)),
+        ("missing opening pipe", "target", lambda root: _write(root, "docs/sources.md",
+            "| `_sdk/target/1.0/Game.exe` | " + hashlib.sha256(b"not ours").hexdigest()
+            + " |\n`_sdk/target/1.0/data.bin` | " + "0" * 64 + " |\n")),
+        ("malformed table path", "target", lambda root: _write(root, "docs/sources.md",
+            "| File | SHA-256 |\n|---|---|\n| `_sdk/target/1.0/Game.exe` | " + hashlib.sha256(b"not ours").hexdigest()
+            + " |\n| `_sdk/targte/1.0/data.bin` | " + "0" * 64 + " |\n")),
         ("changed source with old cache present", "target", lambda root: (
             _write(root, "_sdk/.target-hashes.json", "{}"), _write(root, "_sdk/target/1.0/Game.exe", "changed!"))),
         ("changed target", "target", lambda root: _write(root, "_sdk/target/1.0/Game.exe", "patched")),
@@ -139,7 +155,7 @@ def _cases(check):
 # ── Entry point ──────────────────────────────
 def main():
     check = _load_check()
-    defaults = {key: getattr(check, key) for key in ("ALLOWLIST", "BOUNDARIES", "ALWAYS_LOADED_BUDGET")}
+    defaults = {key: getattr(check, key) for key in ("ALLOWLIST", "BOUNDARIES", "ALWAYS_LOADED_BUDGET", "REQUIRE_GIT")}
     problems, cases = [], _cases(check)
     for name, expected, plant in cases:
         for key, value in defaults.items():
@@ -157,6 +173,32 @@ def main():
                                 + (" | ".join(fails + warns) or "a pass"))
         elif expected and expected not in failed:
             problems.append(f"{name}: expected '{expected}' to fail, got " + (" | ".join(fails) or "a pass"))
+    root = Path(tempfile.mkdtemp(prefix="non-git-fixture-"))
+    _scaffold(root, use_git=False)
+    with patch.object(check, "REQUIRE_GIT", False):
+        fails, warns = check.run(root)
+    if fails or not any("Git tracking check skipped" in line for line in warns):
+        problems.append(f"non-Git project: expected a skip warning, got {fails} {warns}")
+    extra = 1
+    root = Path(tempfile.mkdtemp(prefix="inventory-fixture-"))
+    _scaffold(root)
+    original_run = subprocess.run
+    for flag in ("--cached", "--"):
+        def fail_inventory(cmd, **kwargs):
+            if cmd[1] == "ls-files" and flag in cmd:
+                return subprocess.CompletedProcess(cmd, 1, stdout="")
+            return original_run(cmd, **kwargs)
+
+        with patch.object(subprocess, "run", fail_inventory):
+            fails, _ = check.run(root)
+        if not any("git ls-files failed" in line for line in fails):
+            problems.append(f"Git inventory {flag}: expected a failure, got {fails}")
+        extra += 1
+    _second_target(root, "0" * 63)
+    fails, _ = check.run(root, require_target=True)
+    if not any("docs/sources.md:" in line and "data.bin" in line for line in fails):
+        problems.append(f"required target: expected the bad row and file, got {fails}")
+    extra += 1
     if os.name == "nt":
         root = Path(tempfile.mkdtemp(prefix="setup-fixture-"))
         _scaffold(root)
@@ -172,9 +214,10 @@ def main():
                                     capture_output=True, timeout=30)
             if (result.returncode == 0) != good:
                 problems.append(f"FAIL setup {label}: {result.stdout!r} {result.stderr!r}")
+            extra += 1
     for line in problems:
         print("FAIL", line)
-    print(f"selftest: {len(cases)} cases, {len(problems)} failed")
+    print(f"selftest: {len(cases) + extra} cases, {len(problems)} failed")
     return 1 if problems else 0
 
 

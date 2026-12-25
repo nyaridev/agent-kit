@@ -112,7 +112,7 @@ A sketch for the server-emulator route:
 
 | Milestone | Goal | Tested by |
 |---|---|---|
-| M2 | The data: design the converter tool, extract the client's tables, crawl the wiki values the client doesn't hold, convert both into `server-emu/data/` | the counts and spot checks against the wiki |
+| M2 | Design the converter, extract the client's tables and convert approved inputs into `_data/converted/<version>/` | counts and spot checks against the source |
 | M3 | Design `server-emu/` (its modules, boundaries and checks), then login and entering the world | the original client reaches the world on `127.0.0.1` |
 | M4 | Moving and seeing others on one map | walking in the original client |
 | M5+ | One system each: chat, items, combat, NPCs and shops, quests… | each one in the original client |

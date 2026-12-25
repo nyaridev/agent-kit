@@ -77,8 +77,8 @@ paths:
 - One job per file, named for what it does. Entry points only wire things together.
 - Split a file along its responsibilities (one system, format or layer per file), never into halves, and update every
   import in the same step. Before adding to a file over 1000 lines, split it first.
-- Read our data from the part's own data folder (`game/<part>/data/`) and the target's assets from `_data/extracted/`,
-  through a path relative to the project or an environment variable.
+- Read converted tables from `_data/converted/`, assets from `_data/extracted/` and shared data from the
+  part's data folder. Use a relative path or an environment variable.
 - Comment why, not what. A value from the target names its finding.
 - Skeleton:
 

@@ -88,7 +88,7 @@ Each finding says what is true, where it was found, when, and how sure we are:
 ### Behaviours
 
 Before a system's code, its findings list what our version must do, one behaviour per row. This is the system's
-definition of done: the milestone builds until every row passes.
+definition of done. Every required row must pass.
 
 ```markdown
 ## Behaviours
@@ -102,8 +102,10 @@ definition of done: the milestone builds until every row passes.
 - The expected result comes from the target (a capture, the client's data or code, a recorded run, a source with its
   date), never from running our own code: a test that copies our output proves nothing. For an emulator, a capture
   with our own server is our output too: the server's side comes from published logs or open-source servers.
-- A row without a passing test says why, and the milestone report lists it. It never counts as done.
-- The report gives the count: "LOGIN: 7 of 8 pass; LOGIN-2 not testable yet (needs two clients)".
+- Count a mismatch as failed and a missing prerequisite as blocked. Name the row and the next check or input.
+  For example, "LOGIN remains open. 7 passed, 0 failed, 1 blocked. LOGIN-2 needs two clients."
+- Record any explicit deferral in the tracker with the user's decision and follow-up. Count it separately
+  from passes. Mark the milestone done only after the remaining requirements pass.
 
 ## Journal
 
@@ -163,8 +165,9 @@ rebuilds it (`layout.md` → Setup). Every row here has its line there, apart fr
   | `_sdk/target/<version>/<main executable>` | `<sha256>` |
 
 - `_data/extracted/<version>/`: made by `extract_all.bat`.
-- `_data/crawled/<site>/`: raw only; what we use from it is in `game/<part>/data/` and `docs/findings/`.
-- `game/<part>/data/<file>`: made by `<converter>` from `<raw source>` on `<date>`.
+- `_data/crawled/<site>/` holds the raw pages and parsed tables.
+- `_data/converted/<version>/<file>` was made by `<converter>` from `<raw source>` on `<date>`.
+  Record the basis for sharing before including any output in the repository.
 ```
 
 ## The project's research rule

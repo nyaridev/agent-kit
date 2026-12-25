@@ -41,9 +41,8 @@ How to crawl:
 - Check robots.txt and the terms first; send about one request a second; make the crawl resumable.
 - Save the raw pages in `_data/crawled/<site>/raw/` and what you parse from them (CSV or JSON) beside them, with a
   crawl log.
-- Convert what the project needs into its data files (`game/<part>/data/`, `layout.md` → Data) and write how
-  systems work into `docs/findings/`, with the page URL and crawl date as the source. After that the crawl is only
-  needed again to refresh it.
+- Convert what the project needs according to `layout.md` → Data. Record the URL, crawl date and how
+  to reproduce each finding.
 - Its launcher runs only when asked, and `setup.bat crawl` runs every crawl launcher.
 
 ## `_sdk/tools/`: third-party programs
@@ -76,6 +75,6 @@ Write a tool when no existing one does the job, or when the job will run many ti
 - `tools/<name>/` for anything bigger than one file: an archive extractor, a packet logger or proxy for our local
   server, a converter from extracted data into our own formats, a map or model viewer.
 - `tools/scripts/` for one-file scripts: crawlers, parsers, a check that compares our values with the wiki's.
-- Each tool reads from `_sdk/` or `_data/` and writes raw output to `_data/` or converted data files to the code
-  folder's `data/`, through relative paths or an environment variable.
+- Each tool reads from `_sdk/` or `_data/` and writes to `_data/` by default. Use relative paths or an
+  environment variable.
 - Each tool that the user runs gets a launcher in the root and a row in `AGENTS.md`.
