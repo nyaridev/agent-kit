@@ -1,5 +1,9 @@
 # Test review
 
+For a question about an assertion, start with the behavior it checks. Stop when the available
+evidence answers the question. Use the baseline below for suite health, timing and reliability
+reviews, or when the decision depends on run history.
+
 ## Establish the baseline
 
 Start with available reports for the same revision and configuration. Separate elapsed suite time,
@@ -22,9 +26,12 @@ A passing retry alone cannot locate the fault or establish stability.
 Map unit, integration and end-to-end coverage to the behavior each layer can observe.
 Check discovery, skips, filters, retries and required jobs before trusting a green result. Trace
 the input through setup and mocks to the production path, then to the assertion. Name a plausible
-regression the test would catch and what would still pass. Distinguish a static counterexample
-from an observed failure. If authorized, replay a known bug or inject one isolated fault in a copy
-and compare the old and proposed checks on both correct and broken behavior.
+regression the test would catch and what would still pass. If a bug needs a different input,
+check whether another test covers it. Keep a sound assertion and report any missing case separately.
+
+Distinguish a static counterexample from an observed failure. If authorized, replay a known bug
+or inject one isolated fault in a copy and compare the old and proposed checks on both correct
+and broken behavior.
 
 | Suspicion | Check before recommending a change |
 |---|---|
