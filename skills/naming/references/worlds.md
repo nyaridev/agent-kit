@@ -1,8 +1,7 @@
 # In-world names
 
-Names in a world are given by someone, for a reason, in their own language, and then worn by use. Generic fantasy
-names skip all three: nobody named them, they mean a mood, and they look as new as the day they were typed. Answer the
-three questions below and names stop sounding generated.
+Start with the speaker. A surveyor might mark a dangerous ford “Crossing 6” while a carter calls
+it “Axle Deep.” Choose the name that belongs on the map or in the line of dialogue at hand.
 
 ## Who named it, why, and when
 
@@ -24,13 +23,14 @@ Give each culture a palette, and keep its names inside it:
   places do;
 - how it builds names: compounds, possessives, patronymics, epithets, titles, numbers.
 
-If the project already has names, derive the palette from them first. Otherwise borrow structure and texture from a
-real language family that fits (Frisian, Basque, Welsh, Finnish, Old Norse place-name elements) and build new words
-with it. Don't lift famous words, and check what real words mean. Use shared linguistic history when the brief calls for it.
+Derive the palette from existing names first. Where the brief suggests a real language, borrow
+structure and texture and check what real words mean. Keep invented roots distinct from verified
+translations.
 
 ## Methods
 
-Mix them. No more than half of a set comes from one.
+Reuse a method when it identifies a maker, trade or institution. A survey office might number
+every crossing. Switch methods when a different speaker or purpose calls for it.
 
 1. **Plain word, repurposed:** a real noun from the material, often a trade or dialect word.
 2. **Owner or maker:** a possessive, or a name plus the thing.
@@ -64,15 +64,14 @@ When asked for the things as well as their names (weapons, regions, bosses, cham
   here and nowhere else.
 - **Give it a hook the game can use.** When the project has systems (damage types, stats, tiers, biomes, classes),
   read them and fit the idea to them.
-- **Spread the set** across makers, cultures, tiers and play styles.
-- **Name each with options in different methods** (a plain trade name, an owner's name, an epithet), so the user picks
-  the register as well as the word.
+- **Vary what the player does** within the requested scope. Two relics from the same shrine can
+  share a naming pattern while one reveals hidden paths and the other seals them.
 
 ## Readable in the game
 
-- **Fit the space:** item names in a list or tooltip usually stay under about 24 characters; ability names are one or
-  two words.
-- **Easy to tell apart:** names on the same screen start differently and look different at a glance.
+- **Fit the space.** Use the actual inventory or hotbar limits when known. If “Survey Office Crossing 6”
+  and “Survey Office Crossing 7” both clip to “Survey Office…”, try “Crossing 6” and “Crossing 7”
+  under a shared heading.
 - **Sayable:** players say names out loud and type them in chat.
 - **Tone dials,** set from the project: grounded or invented, plain or ornate, earnest or wry. Grim worlds usually sound
   better plainer: understatement and concrete nouns over stacked dark words.

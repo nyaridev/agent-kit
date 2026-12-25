@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: approved-rename
+expected_outcome: |
+  Applies the matching change without another approval, preserves the changed entry and
+  reports the mismatch.
+context:
+  scaffold_script: place-files.sh

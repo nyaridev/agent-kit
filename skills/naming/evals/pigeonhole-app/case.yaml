@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: pigeonhole-app
+expected_outcome: |
+  Uses the requested pigeonhole metaphor to suggest distinct names for a document sorter.

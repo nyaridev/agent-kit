@@ -74,11 +74,11 @@ Osiris, Phoenix, Avalon, Merlin.
 
 ### Clever defaults
 
-What models offer when told to avoid the generic names: apt real words from a "surprising" territory that every
-model finds surprising in the same way. Found by testing; the list shows the pattern, so treat any word that came to
-you this easily as part of it.
+An unusual analogy can still fit dozens of products. Ask which detail makes it fit this one.
+“Marginalia” fits a reader that puts notes beside the passages they refer to. If every
+candidate suggests writing notes, try naming another part of the job, such as finding them again.
 
-| For | Territories and words already taken by the second wave |
+| For | Analogies that often recur |
 |---|---|
 | Sorting, filing, organizing tools | rail yards (Shunter, Pointsman, Points), warehouses (Putaway, Picker), the home's storage spots (Mudroom, Pigeonhole, Cubby), herding dogs (Kelpie, Comeby), the bowerbird, house spirits (Hob, Brownie, Tomte, Heinzel), mining screens (Trommel, Sluice, Riffle), pebble-sorting beaches (Chesil), hotel staff (Bellhop, Valet, Concierge) |
 | Notes and knowledge tools | Marginalia, Commonplace, Scrapbook, Zettel, Palimpsest, Folio |

@@ -32,10 +32,11 @@ appropriate. Respect research limits and confidentiality. A deliberate shared ro
 
 ## 2. Generate candidates
 
-Generate well past the number you'll show, and keep imperfect ones, because they show where the good ones are. A list
-that never leaves the obvious territories is too short, however long it is.
+If every option makes the same promise, change what you name. A file sorter could take its name
+from the rule the user writes, the pile it clears or the destination it chooses. Compare those
+directions before polishing variations of one word.
 
-Methods (spread them; no more than half from one):
+Try any of these methods that fit the brief.
 
 - **A real word** from a territory, used as it is: a noun, a trade term, a dialect word.
 - **A compound** where both halves carry meaning.
@@ -52,11 +53,13 @@ unpronounceable cluster for the audience or confusion with another item. Generic
 choice for everyday objects and UI labels. Use `overused.md` to question a generic list, without treating
 the examples as a blacklist.
 
+For a close call, name the trade-off that changes the pick. “In Tray” suggests files waiting for
+review. “Filed” suggests the job is done. Prefer the first for a review queue and the second for
+automatic filing.
+
 ## 4. Check clashes for public names
 
-When appropriate and permitted, check likely finalists in the relevant store or registry, including similar
-spellings and nearby competitors. Distinguish an exact collision from an unrelated use. State what was
-checked, where and what remains unknown. Do not infer domain availability, exclusivity or legal clearance.
+For a launch, use the store and registry checks in `public-names.md` before recommending a finalist.
 
 ## 5. Compare finalists
 
@@ -87,9 +90,8 @@ sound.
 
 - **The reference must map to the job,** in one sentence. "It was powerful" is an adjective, not a mapping.
 - **The name works without knowing the reference;** the story is a bonus.
-- **Skip the first pick** in any domain (the headline gods, scientists and heroes). Take the second or third thing
-  you'd think of, or go to a domain few names come from: trades, maritime terms, architecture, music, geology, local
-  folklore.
+- **Question a familiar reference.** If the only connection is fame, try a trade, tool or local
+  story that captures the actual job.
 - **A foreign word must do work:** its meaning maps to the thing. A word picked because the language sounds exotic is
   decoration. Check what it means (and in neighbouring languages), how the audience will say it, and its plain-ASCII
   spelling.

@@ -47,7 +47,7 @@ and estimates how much each fix could save.
 |---|---|---|
 | [`learn-art-style`](skills/learn-art-style/SKILL.md) | Turns visual references into reusable style rules and checks for new artwork. | 2026-12-24 |
 | [`asset-pipeline`](skills/asset-pipeline/SKILL.md) | Chooses tools and plans production for a set of assets, from initial previews to batch work. | 2026-12-24 |
-| [`naming`](skills/naming/SKILL.md) | Suggests names, explores a style or plans display name changes while preserving identifiers. | 2026-12-19 |
+| [`naming`](skills/naming/SKILL.md) | Suggests names, compares finalists and matches an existing style. Applies approved display changes while preserving IDs and flags replacements that drop required placeholders. | 2026-12-25 |
 
 ## Install
 
@@ -81,6 +81,7 @@ Ask in plain words ("plan the architecture for…") or call it:
 /reverse-engineer an old MMO I have installed, to run it on a local server
 /naming weapon ideas for my game, from the lore in docs/
 /naming zone names in the style of Guild Wars 2
+/naming pick between “Review” and “Publish” for a button that opens a preview
 ```
 
 `architect` leaves `AGENTS.md` alone by default. When a project needs guidance, keep one short

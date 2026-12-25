@@ -9,28 +9,25 @@ Stop once the pattern is clear. Attribute sources used and label unverified appr
 
 ## 2. The style sheet
 
-What the examples share. The reply shows only its gist (`SKILL.md` → Select and present):
+Look for patterns in the examples.
 
 - **Structures,** and roughly how often each appears (one real word; word + feature word; possessive; invented word +
   feature…).
 - **Length** in words and syllables.
 - **Word sources:** plain English, archaic English, invented words, a real language's flavor, and which culture in the
   setting uses which.
-- **Sound:** common letters and endings, and what never appears (apostrophes, doubled vowels…).
+- **Sound:** recurring letters, endings and syllable shapes. A small sample can't establish a ban.
 - **Meaning:** how names relate to the thing (geography, history, founders, function) and their tone (earnest, wry,
   grim).
 
-When helpful, summarize the pattern briefly. Respect requests for names only.
+When you research a close match, show a few representative examples and the pattern they illustrate
+if the requested format allows it.
 
 ## 3. Build and check
 
-- **The style is the grammar; the project gives the words.** Build new names from the project's own material on the
-  sheet's structures.
-- **Avoid the source itself.** Every real name collected goes on the avoid list, and so does the source's coined
-  vocabulary (its invented places, peoples and gods). No near-copies either: one changed letter, the same distinctive
-  root, or a famous name with a new ending.
-- **No trademarks** in names meant to ship.
-
-## Without web tools
-
-Use supplied examples when available. Label any unverified approximation and avoid invented citations.
+- **Extending the user's setting.** Keep established roots, titles and numbering where they signal
+  membership. If a family owns “Venn's Mill” and “Venn's Ferry,” its new inn could be “Venn's Rest.”
+- **Matching an outside work.** Borrow the structure and fill it with the project's own material.
+  Avoid source names, invented peoples, places and gods, and near-copies such as a distinctive root
+  with one letter changed or a new ending.
+- For a public release, follow the checks in `public-names.md`.

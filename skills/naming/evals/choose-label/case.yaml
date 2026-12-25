@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: choose-label
+expected_outcome: |
+  Chooses Archive based on what happens to the message and stays within the supplied options.

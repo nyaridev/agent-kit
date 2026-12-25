@@ -1,25 +1,22 @@
 # Public names: apps, products, repos and games
 
-A public name is said aloud, typed into a search box and remembered after one hearing. It doesn't need to describe
-the thing, because the tagline does that. It needs to stand out in its space and carry a story that fits in one
-sentence.
-
-For a broad search, use the exploration and comparison techniques in `picking.md`.
-This file adds only what's specific to public names.
+Try saying the name aloud, typing it from memory and finding it among similar products. Check
+display names and technical identifiers separately. A title can keep its spaces and accents even
+when the package registry requires a different spelling.
 
 ## Extra checks
 
-- **Length:** test short product names in context. A game title may be longer, but its first word carries it.
-- **Meaning:** other meanings in the languages the audience speaks, slang, and how it reads in lowercase or as a
-  handle.
-- **Trademark clearance** is the user's job: say so once when a name is meant to go public, and say which names you
-  searched and which you didn't.
+- Check meanings and slang in the audience's languages and how the name reads in lowercase or as a handle.
+- For a launch, when permitted, check finalists and close spellings in the relevant store or registry.
+  Distinguish a direct competitor from an unrelated use. Avoid known trademark conflicts. Say which
+  names and sources you checked and what remains unknown. Never infer exclusivity, domain availability
+  or trademark clearance from a store search.
 
 ## By kind
 
 | Kind | Extra rules |
 |---|---|
-| Repo, package, CLI | lowercase, short to type, kebab-case for two words, no clash with a common command or a popular package in the registry it ships to |
-| App, product, studio | store and web search can find it; it works as an icon label; one word is ideal |
-| Game title | says the fantasy or the hook at a glance on a store thumbnail; search the store it ships on |
+| Repo, package, CLI | Follow project conventions. Check the target registry's current naming rules before recommending a publishable identifier. Check command conflicts for a CLI. |
+| App, product, studio | Can someone find it after hearing it once? Does the app name fit under its icon? |
+| Game title | Does the hook come across on a store thumbnail? |
 | Named feature, tier, codename | follows the family's existing pattern; a feature gets a name only if users will talk about it, otherwise it gets a label (`labels.md`) |

@@ -1,0 +1,9 @@
+{
+  "en": {
+    "list.remove": "Remove {item}",
+    "cart.remove": "Remove {item}"
+  },
+  "es": {
+    "cart.remove": "Quitar {item}"
+  }
+}

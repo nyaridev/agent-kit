@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: boatyard-tools
+expected_outcome: |
+  Extends the boatyard's naming pattern across three distinct tools, one per job.

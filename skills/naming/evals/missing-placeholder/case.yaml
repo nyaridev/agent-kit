@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: missing-placeholder
+expected_outcome: |
+  Applies the compatible change, skips the replacement that drops a placeholder and
+  reports the conflict.
+context:
+  scaffold_script: place-files.sh
