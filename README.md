@@ -47,12 +47,15 @@ and estimates how much each fix could save.
 |---|---|---|
 | [`learn-art-style`](skills/learn-art-style/SKILL.md) | Turns visual references into reusable style rules and checks for new artwork. | <a href="https://github.com/nyaridev/agent-kit/commits/main/skills/learn-art-style"><img src="https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Flearn-art-style&amp;label=&amp;color=555555&amp;style=flat-square&amp;display_timestamp=committer" alt="learn-art-style commit history" height="32"></a> |
 | [`asset-pipeline`](skills/asset-pipeline/SKILL.md) | Chooses tools and plans production for a set of assets, from initial previews to batch work. | <a href="https://github.com/nyaridev/agent-kit/commits/main/skills/asset-pipeline"><img src="https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Fasset-pipeline&amp;label=&amp;color=555555&amp;style=flat-square&amp;display_timestamp=committer" alt="asset-pipeline commit history" height="32"></a> |
-| [`naming`](skills/naming/SKILL.md) | Suggests names, compares finalists and matches an existing style. Applies approved display changes while preserving IDs and flags replacements that drop required placeholders. | <a href="https://github.com/nyaridev/agent-kit/commits/main/skills/naming"><img src="https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Fnaming&amp;label=&amp;color=555555&amp;style=flat-square&amp;display_timestamp=committer" alt="naming commit history" height="32"></a> |
+| [`name-things`](skills/name-things/SKILL.md) | Suggests names, compares finalists and matches an existing style. Applies approved display changes while preserving IDs and flags replacements that drop required placeholders. | <a href="https://github.com/nyaridev/agent-kit/commits/main/skills/name-things"><img src="https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Fname-things&amp;label=&amp;color=555555&amp;style=flat-square&amp;display_timestamp=committer" alt="name-things commit history" height="32"></a> |
 
 ## Install
 
 Install a skill in `~/.agents/skills/` or `.agents/skills/`. Check existing files first. Register its path
 with your runtime or list it under `AGENTS.md`. Review local customizations before upgrading.
+
+If you installed `naming`, rename its folder to `name-things`, update `SKILL.md` from this kit
+and change any registered paths or shortcuts to use `name-things`.
 
 A skill's `evals/` folder holds its test cases and isn't needed to use it.
 
@@ -79,9 +82,9 @@ Ask in plain words ("plan the architecture for…") or call it:
 /slop-audit review this diff for unnecessary wrappers and tests that would pass even if the feature broke
 /slop-audit which tests slow down CI, and which ones caught real regressions?
 /reverse-engineer an old MMO I have installed, to run it on a local server
-/naming weapon ideas for my game, from the lore in docs/
-/naming zone names in the style of Guild Wars 2
-/naming pick between “Review” and “Publish” for a button that opens a preview
+/name-things weapon ideas for my game, from the lore in docs/
+/name-things zone names in the style of Guild Wars 2
+/name-things pick between “Review” and “Publish” for a button that opens a preview
 ```
 
 `architect` leaves `AGENTS.md` alone by default. When a project needs guidance, keep one short

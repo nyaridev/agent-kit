@@ -1,9 +1,9 @@
 ---
-name: naming
+name: name-things
 description: Suggest or compare names for products, stories and game content, write UI labels, or rename display text while preserving IDs. Skip mechanical file, path and symbol renames with a supplied mapping.
 ---
 
-# Naming
+# Name things
 
 Start from the user’s brief and the language their audience uses. Honor the requested count, format,
 language, tone, exclusions and research limits. Do not invent lore or a research result to justify a name.
