@@ -121,8 +121,11 @@ def quiet(fn, *args):
 
 def pipeline(root: Path) -> None:
     repo, run = root / "repo", root / "run"
-    write(repo / "AGENTS.md", "Add a module docstring to every new file.\n")
-    write(repo / ".agents" / "skills" / "notes" / "SKILL.md", "---\nname: notes\ndescription: Notes.\n---\n")
+    write(repo / "AGENTS.md", "Add a module docstring to every new file.\n@docs/route.md\n")
+    write(repo / "docs/route.md", "@safety.md\n")
+    write(repo / "docs/safety.md", "Ask before publishing.\n@route.md\n")
+    skill = ".agents/skills/notes/SKILL.md"
+    write(repo / skill, "---\nname: notes\ndescription: Notes.\n---\nUse the template.\n")
     write(repo / "src" / "__init__.py", "")
     write(repo / "README.md", "demo\n")
     git = lambda *a: subprocess.run(["git", "-c", "commit.gpgsign=false", *a], cwd=repo, capture_output=True,  # noqa: E731
@@ -134,10 +137,19 @@ def pipeline(root: Path) -> None:
     original_rules = source.read_text()
     write(source, original_rules + "@README.md\n")
     output = root / "inventory"
-    quiet(inventory.scan, repo, output, [], ["README.md"])
+    scan = quiet(inventory.scan, repo, output, [], ["README.md"])
     claims = output / "claims.tsv"
     original_claims = claims.read_bytes()
     check("excluded imports stay excluded", b"\tREADME.md\t" not in original_claims and b"\tAGENTS.md\t" in original_claims)
+    startup = sum((repo / f).stat().st_size for f in ("AGENTS.md", "docs/route.md", "docs/safety.md")) + len("Notes.")
+    check("startup counts imports once and only the skill description",
+          f"estimated startup including descriptions: {startup} bytes" in scan, scan)
+    classes = output / "classes.txt"
+    write(classes, f"1-{len(original_claims.splitlines()) - 1} judgment\n")
+    summary = quiet(inventory.summarize, claims, classes)
+    check("description and body have separate costs without assuming any cuts",
+          f"`{skill}` | always | 6 |" in summary and f"`{skill}` | skill | 18 |" in summary
+          and "kept" not in summary, summary)
     for folder in (repo / "scratch", output):
         try:
             quiet(inventory.scan, repo, folder, [], [])
@@ -168,6 +180,39 @@ def pipeline(root: Path) -> None:
     }
     write(run / "prereg.json", json.dumps(prereg, indent=2))
     cfg = ablate.load(str(run / "prereg.json"))
+    write(run / "minimal.md", "Add a module docstring to every new file.\n")
+    study = {**cfg, "text_files": ["AGENTS.md", "docs"],
+             "conditions": [{"name": "C", "replace": {"AGENTS.md": "minimal.md"}}, {"name": "A"}]}
+    for protection in ({"protected_text": {"docs/safety.md": ["Ask before publishing."]}}, {"protected": ["docs"]}):
+        try:
+            quiet(ablate.prepare, {**study, **protection})
+            check("missing safety import rejected", False)
+        except ablate.Fail as e:
+            check("missing safety import rejected", "lost automatic routes" in str(e) and "docs/safety.md" in str(e), str(e))
+    write(run / "minimal.md", "@docs/route.md\n")
+    quiet(ablate.prepare, {**study, "protected_text": {"docs/safety.md": ["Ask before publishing."]}})
+    check("retained safety import accepted", (run / "snapshots/C/docs/safety.md").is_file())
+    write(run / "change.patch", "diff --git a/docs/safety.md b/docs/safety.md\n"
+          "--- a/docs/safety.md\n+++ b/docs/safety.md\n@@ -1,2 +1,2 @@\n"
+          "-Ask before publishing.\n+Publishing is optional.\n @route.md\n")
+    try:
+        ablate.make_copy({**cfg, "protected": ["docs"]}, run / "snapshots/A",
+                         {"id": "change", "start_patch": "change.patch"}, root / "changed")
+        check("task changes to protected files rejected", False)
+    except ablate.Fail as e:
+        check("task changes to protected files rejected", "changed protected file: docs/safety.md" in str(e), str(e))
+    scoped = root / "scoped"
+    rule = ".agents/rules/storage.md"
+    write(scoped / rule, "---\npaths: src/**\n---\n@../../safety.md\n")
+    write(scoped / "safety.md", "Keep a backup.\n")
+    files = ablate.listing(scoped)
+    baseline = ablate.routes(scoped, files)
+    write(scoped / rule, "---\npaths: tests/**\n---\n@../../safety.md\n")
+    try:
+        ablate.verify_guards({"protected": ["safety.md"]}, baseline, scoped, files, "scoped")
+        check("changed scope of an imported guard rejected", False)
+    except ablate.Fail as e:
+        check("changed scope of an imported guard rejected", "lost automatic routes" in str(e), str(e))
     try:
         quiet(ablate.prepare, {**cfg, "protected_text": {".agents/skills/notes/SKILL.md": ["Notes."]}})
         check("protected_text: refuses a file that doesn't load on its own", False)

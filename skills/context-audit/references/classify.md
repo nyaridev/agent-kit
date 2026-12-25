@@ -1,97 +1,81 @@
-# Classifying agent-facing text
+# Inventory and classification
 
-## Load classes
+## Scope the inventory
 
-When a file reaches an agent's context decides what it costs. `inventory.py scan` assigns these.
+1. Check Git status for local changes. Keep them intact. For a plain directory or a strict
+   no-write request, inspect the scoped text directly and report in chat. Note gaps in coverage.
+2. In Git, use Python 3.10+ and a fresh scratch folder outside the repo.
+   Run `python <skill>/scripts/inventory.py scan <repo> --out <new-folder>`. The scanner lists
+   Markdown files and writes `claims.tsv` with a row per list item, paragraph, table row or code
+   block. Check the original file for context and truncated claims.
+3. Exclude shipped skills, prompt templates, fixtures, vendor and framework content unless
+   specifically requested. Keep human records such as ADRs and changelogs outside the cuts.
+   Check active references to them. Name relevant parent or user guidance as external context.
+4. Review the file list. Use `--exclude <glob>` for exceptions and `--include <glob>` for missed
+   agent docs. Exclusions also apply to imports. Rescan into a fresh folder if scope changes.
 
-| Load | Reaches the agent | Files |
-|---|---|---|
-| `always` | at startup where supported | root `AGENTS.md` and discovered skill descriptions |
-| `folder` | while working in a folder | nested `AGENTS.md` |
-| `path` | by task routing | `.agents/rules/` with `paths:` |
-| `skill` | when the skill triggers | `SKILL.md` bodies |
-| `on-call` | when a command or subagent is called | `.agents/commands/`, `.agents/agents/` bodies |
-| `on-demand` | only when an agent opens it | skill references, `docs/`, `ARCHITECTURE.md`, `CONTRIBUTING.md` |
-| `record` | not instructions, so no claims are split out | ADRs and decision logs |
+## Estimate exposure
 
-Review `always` bytes first: every session pays for them. On-demand text costs nothing until it's opened, but stale
-on-demand text misleads whoever opens it.
+These are conventions inferred from paths and frontmatter. Check the actual project's routing
+before claiming an agent sees a rule. The scanner follows local `@imports` within scope.
+A missing link or unavailable skill can make a short direction more urgent than a long file.
 
-**Out of scope by default** (leave out with `--exclude`, or note why it stays):
+| Load | Likely use |
+|---|---|
+| `always` | Root instructions and discovered descriptions at startup |
+| `folder` | Nested instructions when working in that folder |
+| `path` | Rules scoped by `paths:` |
+| `skill` | Skill body when selected |
+| `on-call` | Command or subagent body when invoked |
+| `on-demand` | References, project knowledge and other docs opened as needed |
+| `record` | Decision history, excluded from claim classification |
 
-- **Product text:** skills, prompt templates or agent configs the repo ships to others. Audit those as a product, and
-  only when the user asks.
-- **Fixtures and test data** (`evals/`, `fixtures/`, `testdata/`): the scan skips them.
-- **Vendored and third-party files**, and folders a framework owns.
-- **Records:** ADRs and changelogs hold the reasons. Only check that no always-loaded file imports them.
-- **Context from outside the repo** (the user's own rules, a parent folder's `AGENTS.md`): it loads in every
-  condition, so the report names it as a constant.
+## Classify claims
 
-## Claim classes
+Read the cited source. Execute a command only when safe and authorized. Check scope, supported
+versions and exceptions before declaring a conflict. For a mixed claim, classify once by the
+most consequential part and note what else to keep or change. Account for each duplicate.
 
-These labels suggest candidates for review. Keep user-directed restrictions, approval gates and local knowledge.
-Apply only approved edits. An unexercised claim stays unmeasured.
+| Class | Decision |
+|---|---|
+| `guardrail` | Keep safety and approval boundaries explicit. Preserve them in every trial. |
+| `stale` | Cite the contradiction and the verified correction. Retire obsolete active directions while preserving history. |
+| `restates` | Show where the same fact is obvious at the point of use. Check what would be lost before cutting it. |
+| `enforce` | Name a reliable check for a recurring risk and what it misses. See [checks](enforce.md). |
+| `judgment` | Preserve decisions, exceptions, recovery steps and task routes that change what an agent should do. Note uncertainty. |
+| `crutch` | Replace a redundant ritual or vague booster with the actual outcome when known. Preserve meaningful ordering, budgets and approvals. |
+| `out` | Non-instructional text such as headings or human notes. An essential route is an instruction. |
 
-| Class | The test | Action |
-|---|---|---|
-| `restates` | The code, config or tree already says it, where an agent would look (the stack in the manifest, scripts in `package.json`, a folder's purpose from its name, a signature) | delete |
-| `stale` | It contradicts the code: a command that fails, a folder that moved, a version that changed | delete, or fix if its judgment still holds |
-| `enforce` | A machine can decide pass or fail on any change: names, imports, sizes, formats, banned calls, required files, commands that must pass, paths that must exist | consider a proportionate check and review overlap |
-| `guardrail` | It prevents a rare action that's costly or can't be undone: pushing, force-pushing, deleting data, committing secrets, touching production, spending money | keep one line in every condition, and enforce it too where possible |
-| `crutch` | It steers how the agent works instead of saying what done looks like, in a way current models don't need: boosters (IMPORTANT, MUST, "be extra careful"), verification rituals ("double-check your work"), a review after every step, reasoning scaffolds ("think step by step", "in your head", a quota of ideas), a fixed order for steps whose order doesn't matter, required or banned delegation, a hidden or too-small budget, an approval gate over a whole category of actions | rewrite as the goal and a completion criterion, when redundant. Real approval needs are guardrails |
-| `judgment` | It needs taste or context no check can see: when to ask, how to trade off, what good looks like here | keep if one or two lines; the ablation decides |
-| `out` | Not an instruction: a title, an intro sentence, a pointer, a note for humans | keep, or cut if it costs always-loaded bytes |
+For example, “be extra careful with migrations” may hide a specific requirement to read old
+files. Verify the requirement before rewriting it. A direction to read a recovery guide before
+changing exports can be the only way an agent finds the exception for offline files.
 
-How to decide:
+## Check coverage
 
-- **Check before you call it.** Read the cited source. Run a command only when safe and authorized. `restates` and `stale` need evidence,
-  written in the note: `12 stale no Makefile; tests run with pytest`.
-- **Split mixed claims.** Enforce the part a check can catch; the rest is judgment.
-- **Classify every copy** of a duplicated rule; the summary adds up what duplicates cost.
-- **Pointers** ("see `docs/api.md`") are `out`. The target's own claims carry the decision.
-- **Be strict about judgment.** Most style rules are a formatter or linter setting. A rule is judgment only when two
-  careful engineers could disagree about a given change.
-- **A crutch can hide a judgment.** "Be extra careful with migrations" carries a real point (migrations can lose
-  data): keep that as judgment in one plain line, and drop the booster.
-
-| Claim || Claim | Class | Why |
-|---|---|---|
-| "This is a Next.js 14 app in TypeScript." | `restates` | `package.json` and `tsconfig.json` say so |
-| "Run tests with `make test`." (there's no Makefile) | `stale` | the command fails |
-| "Never import `src/server` from `src/client`." | `enforce` | an import rule in the linter, or a test |
-| "Keep files under 400 lines." | `enforce` | a size check in the test run |
-| "Never commit `.env`." | `guardrail` | `.gitignore` plus a deny rule; the line stays |
-| "IMPORTANT: always re-read your changes before finishing." | `crutch` | a booster and a ritual; the check command is the completion criterion |
-| "Ask before changing a public API." | `judgment` | no check knows which change needs asking |
-| "Write clean, readable code." | `judgment` | ask what specific behavior matters |
-
-## classes.txt
-
-One line per claim or range of claims from `claims.tsv`: the ids, the class, then a note.
+Write `classes.txt` beside `claims.tsv` with one line per claim or range and evidence for
+stale or redundant claims. For example,
 
 ```text
-1 out title and intro
+1 out introductory note
 2-6 restates layout table matches the tree
 7 stale says `npm test`; package.json has only `vitest`
-8,14 enforce no console.log: eslint no-console (same rule in AGENTS.md and .agents/rules/style.md)
+8,13 enforce no console.log: eslint no-console (same rule in AGENTS.md and .agents/rules/style.md)
 9 guardrail never push to main
-10-12 judgment
+10-12 judgment export recovery and offline exception
 ```
 
-`inventory.py summarize claims.tsv classes.txt` prints bytes per class and per file, and what always-loaded text
-shrinks to. It exits non-zero while any claim is unclassified or classified twice.
+Run `python <skill>/scripts/inventory.py summarize <claims.tsv> <classes.txt>` until every
+claim is classified exactly once. File sizes include Markdown syntax. Estimated startup bytes
+include full files classified as always loaded plus descriptions of other skills and commands.
+Claim bytes cover extracted text and can differ from file sizes. A class alone predicts no savings.
 
-## Gate 1 report
+## Report
 
-One screen. Leave the reasoning in `classes.txt`; show the decisions.
+Lead with the most consequential mistakes, evidence and proposed changes. Group duplicate
+rules and name the authoritative location. Show which safeguards and local decisions remain.
+For proposed checks, give the mechanism, existing entry point and any limits.
 
-1. **Files:** the scan's table after scoping, and one line on what was left out and why.
-2. **Weight:** claims and bytes per class; always-loaded bytes now and after.
-3. **Checks to add:** a table of rule → mechanism → where it runs (the one check command).
-4. **Stale claims:** each with its fix or "delete".
-5. **Crutches:** each with its rewrite (the goal and a completion criterion) or "delete".
-6. **Guardrails:** each one kept, with the permission or hook that will also enforce it.
-7. **Judgment kept:** each reworded to one line, with where it will live (root, a path-scoped rule, a skill).
-8. **Next:** that phase 3 will measure the judgment and docs that remain, at about how many runs.
-
-End by asking for approval.
+Include scoped files and sizes, startup estimate, exclusions and uncertainties. Keep long tables
+in the approved scratch output. After authorized edits, compare like-for-like scans with the
+same scope and options. Distinguish the file size change from estimated startup exposure.
+Only a behavioral study can measure effects on task results.

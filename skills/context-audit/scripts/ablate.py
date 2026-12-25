@@ -340,21 +340,23 @@ def lost_lines(snapshot: Path, protected_text: dict) -> list:
     return lost
 
 
-def auto_loaded(root: Path, text_files) -> set:
-    """Text files that reach the agent without a Read (root, folder and path-scoped rules, and what they @import)."""
-    from inventory import imports, load_class  # the sibling script; a copied skill keeps both
+def routes(root: Path, files) -> dict:
+    from inventory import automatic_routes
 
-    auto = set()
-    for t in text_files:
-        f = root / t
-        if f.is_file():
-            text = f.read_text(encoding="utf-8", errors="replace")
-            if load_class(t, text) in ("always", "folder", "path"):
-                auto.add(t)
-                for imp in imports(text):
-                    target = (Path(t).parent / imp).as_posix().removeprefix("./")
-                    auto.update(x for x in text_files if x == target)
-    return auto
+    return automatic_routes(root, (p for p in files if p.lower().endswith((".md", ".mdc"))))
+
+
+def verify_guards(cfg: dict, baseline: dict, snapshot: Path, files, label: str) -> None:
+    guards = cfg.get("protected_text", {})
+    lost = lost_lines(snapshot, guards)
+    if lost:
+        raise Fail(f"{label} lost guardrail lines from protected_text:\n  " + "\n  ".join(lost))
+    required = {p: origins for p, origins in baseline.items() if p in guards or under(p, cfg.get("protected", []))}
+    if required:
+        current = routes(snapshot, files)
+        missing = [p for p, origins in required.items() if not origins <= current.get(p, set())]
+        if missing:
+            raise Fail(f"{label} lost automatic routes to protected instructions: " + ", ".join(sorted(missing)))
 
 
 def make_copy(cfg: dict, snapshot: Path, task: dict, dest: Path) -> str:
@@ -367,7 +369,15 @@ def make_copy(cfg: dict, snapshot: Path, task: dict, dest: Path) -> str:
         code, out = run_proc(task["setup"], dest, cfg.get("setup_timeout", 1800), shell=True, stdout=PIPE, stderr=STDOUT)
         if code != 0:
             raise Fail(f"setup for task {task['id']} failed ({'timed out' if code is None else code}): {tail(out, 600)}")
-    plain_files(dest, skip_git=True)
+    copied = plain_files(dest, skip_git=True)
+    if (task.get("start_patch") or task.get("setup")) and (cfg.get("protected") or cfg.get("protected_text")):
+        original = listing(snapshot)
+        for name in original:
+            if under(name, cfg.get("protected", [])) and (
+                    not (dest / name).is_file() or digest(snapshot / name) != digest(dest / name)):
+                raise Fail(f"task {task['id']} changed protected file: {name}")
+        verify_guards(cfg, routes(snapshot, original), dest, [p.relative_to(dest).as_posix() for p in copied],
+                      f"task {task['id']}")
     git(dest, "add", "-A")
     git(dest, "commit", "-q", "--no-verify", "--allow-empty", "-m", "base", env={**agent_env(), **FIXED_GIT})
     return git(dest, "rev-parse", "HEAD").decode().strip()
@@ -460,13 +470,12 @@ def prepare(cfg: dict) -> None:
     missing = [p for p in named if not any(under(f, [p]) for f in base)]
     if missing:
         raise Fail("not in the base commit: " + ", ".join(missing))
-    auto = auto_loaded(snaps / "_base", cfg["text_files"])
+    auto = routes(snaps / "_base", base)
     if any(t in auto for t in cfg.get("covered", [])):
         raise Fail("covered lists files that load without being opened (" + ", ".join(t for t in cfg["covered"]
                    if t in auto) + "): no transcript shows them read, so only the ablation can judge them")
     guards = cfg.get("protected_text", {})
-    guarded = auto | auto_loaded(snaps / "_base", list(guards))  # also catches a rule file inside a text_files folder
-    if any(f not in guarded for f in guards):
+    if any(f not in auto for f in guards):
         raise Fail("protected_text files must load on their own (root, folder or path-scoped rules): a guardrail in a "
                    "file the agent may never open protects nothing. Protect that file whole instead.")
     sizes = {}
@@ -476,9 +485,7 @@ def prepare(cfg: dict) -> None:
         stray = [p for p in base.keys() | now.keys() if base.get(p) != now.get(p) and not under(p, cfg["text_files"])]
         if stray:
             raise Fail(f"condition {cond['name']} differs outside the text under test: " + ", ".join(sorted(stray)))
-        lost = lost_lines(snaps / cond["name"], guards)
-        if lost:
-            raise Fail(f"condition {cond['name']} lost guardrail lines from protected_text:\n  " + "\n  ".join(lost))
+        verify_guards(cfg, auto, snaps / cond["name"], now, f"condition {cond['name']}")
         sizes[cond["name"]] = sum(n for p, n in now.items() if under(p, cfg["text_files"]))
     largest = snaps / cfg["conditions"][-1]["name"]
     for task in cfg["tasks"]:
@@ -692,7 +699,7 @@ def audit(cfg: dict) -> None:
         if uneven:
             diffs[k] = uneven
     largest = order[-1]
-    auto = auto_loaded(snaps / largest, cfg["text_files"])
+    auto = set(routes(snaps / largest, listing(snaps / largest))).intersection(cfg["text_files"])
     never = [t for t in cfg["text_files"] if t in present[largest] and t not in auto and opened[t][largest] == 0]
     # Missing a skill on purpose is part of the treatment, not a change of environment.
     for skill in list(diffs.get("skills", {})):
@@ -708,9 +715,8 @@ def audit(cfg: dict) -> None:
     for t in cfg["text_files"]:
         cells = [f"{opened[t][c]}/{seen[c]}" if t in present[c] else "absent" for c in order]
         lines.append(f"| `{t}`{' (loads on its own)' if t in auto else ''} | " + " | ".join(cells) + " |")
-    lines += ["", "Opened = read, edited, named in a shell command, or invoked as a skill. Files that load on their own",
-              "(root, folder and path-scoped rules, and what they import) reach the agent without a read, so their",
-              "count says nothing and they're never listed as unopened: only the ablation measures them.", "",
+    lines += ["", "Opened = read, edited, named in a shell command, or invoked as a skill. Automatic loads are",
+              "inferred from the full baseline's paths, scopes and imports. Verify runtime support separately.", "",
               "## Reads outside the copy", ""]
     lines += [f"- run {rid} ({r['cond']}): " + ", ".join(f"`{p}`" for p in r["outside"])
               for rid, r in runs.items() if r["outside"]] or ["None."]

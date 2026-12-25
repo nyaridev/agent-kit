@@ -1,50 +1,32 @@
 # Turning rules into checks
 
-## Pick the mechanism
+Choose a check when a recurring mistake matters and the project can detect it reliably.
+Keep the rule when a person must judge the result. A dimension check cannot tell whether
+a printed color matches a signed sample.
 
-Use what the project already runs, in this order: a setting in a tool it has, a rule in its linter, a type, a test in
-its suite, a short script its check command runs, an agent permission or hook. Add a dependency only when it replaces
-more code than it costs.
+## Use what the project runs
 
-| Rule kind | Mechanism |
+Inspect existing coverage first. Prefer a setting, type, lint rule or focused test in the
+current workflow. Avoid dependencies for a few lines. Respect manual checks. Agree on any
+new runner, CI change, hook or permission change before introducing it.
+
+| Risk | Possible check |
 |---|---|
-| Formatting, quotes, import order | the formatter's config (Prettier, Ruff, Black, gofmt, rustfmt, StyLua) |
-| Banned calls (`print`, `console.log`, `any`, `unwrap`) | the linter's rule for it (Ruff `T20`, ESLint `no-console`, Clippy `unwrap_used`) or a restricted-syntax rule |
-| Module boundaries ("ui never imports db") | ESLint `no-restricted-imports`, import-linter, dependency-cruiser, or a test that parses imports |
-| File or function size | the linter's max-lines rule, or a test that counts lines |
-| File and folder names | a test that walks the tree |
-| Shapes and invariants ("IDs are strings", "never null") | strict type checking, branded or newtype types, a schema check at the boundary |
-| "Use pnpm, not npm" and similar | the `packageManager` field, a lockfile check, a preinstall guard |
-| "Run X before you finish" | X joins the one check command, and CI runs it |
-| Paths and commands named in docs must exist | a test that checks every path and script the agent docs name |
-| Generated or vendored folders are read-only | an agent permission that denies edits there, plus a CI check that regenerates and compares |
-| Commit message format | a `commit-msg` hook or a CI check |
-| Secrets, force-push, destructive commands | permission deny rules or a pre-tool hook, `.gitignore`, a secret scanner in CI |
+| Formatting or import order drifts | Existing formatter or linter configuration |
+| A library prints directly or imports the UI | Restricted calls or imports, with the intended exceptions |
+| Only one module can open data files | Check file access outside the owner and exercise the public API |
+| A supported file no longer opens | Decode a versioned fixture and compare values |
+| A project requires a size limit or naming convention | Existing lint rule or a scoped test over owned files |
+| A documented entry point disappears | Verify task links and registered command names |
+| Protected files or operations | Existing permission controls alongside explicit guidance |
 
-## The one check command
+## Verify before trimming
 
-- The project has one command that runs every check (format, lint, types, tests, custom checks), in one process where
-  it can, and prints the failures plus one summary line. If it has none, add it the project's way (a `package.json`
-  script, a Makefile or justfile target, a script) and name it in the root file.
-- A failure says what to do: "src/ui/Button.tsx imports src/db: go through src/api", never "rule 14 failed". The
-  message replaces the prose, so it has to carry the instruction.
-
-## Test and revise
-
-Use a private fixture that reproduces the defect and a control that should pass. Confirm each failure
-names the corrective action. Keep original files intact during the negative test.
-
-Review all copies within scope. Revise approved claims only where the check covers the same behavior.
-Retain guidance for exceptions, reasoning, permissions and recovery. Flag other owners’ copies.
-
-## Shrink the root
-
-The always-loaded file keeps only:
-
-1. The one check command, and how to run a single test.
-2. The guardrails, one line each.
-3. Judgment that applies to every task, one line each.
-4. Pointers to path-scoped rules, skills and docs, only where an agent couldn't find them by name.
-
-Everything else moves to a path-scoped rule, a skill or an on-demand doc, or goes. Keep the project's own files and
-structure; don't introduce a new rules layout to do this.
+1. Establish the baseline. Reproduce the violation in an isolated fixture and use a valid
+   control, including any exception. Keep real source files intact. The failure should
+   identify the location, constraint and remedy.
+2. Run the focused check through the project's normal entry point where possible. If it
+   misses a violation or rejects a valid case, keep the corresponding guidance.
+3. Review copies within the approved scope. Trim only what the check covers. Preserve the
+   reason, exceptions, permissions and recovery steps that still matter. Flag other owners'
+   copies and distinguish existing failures from regressions.

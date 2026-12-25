@@ -5,13 +5,14 @@
       Prints the file table and writes DIR/claims.tsv in a new scratch folder outside the repo.
       Globs match repo-relative paths, and * crosses folders.
   python inventory.py summarize CLAIMS_TSV CLASSES_TXT
-      Joins your classification and prints what each class weighs and what always-loaded text shrinks to.
+      Reports classified claim bytes by class, file and inferred load.
       CLASSES_TXT has one line per claim or range: "<ids> <class> [note]", ids like 12, 12-30 or 4,7,10-12.
 """
 from __future__ import annotations
 
 import argparse
 import fnmatch
+import posixpath
 import re
 import stat
 import subprocess
@@ -19,7 +20,6 @@ import sys
 from pathlib import Path, PurePosixPath
 
 CLASSES = ("restates", "stale", "enforce", "guardrail", "crutch", "judgment", "out")
-KEPT = ("guardrail", "judgment", "out")
 LOAD_ORDER = ("always", "folder", "path", "skill", "on-call", "on-demand", "record")
 ROOT_NAMES = {"AGENTS.md", "AGENT.md", "CONVENTIONS.md"}
 DOC_NAMES = {"ARCHITECTURE.md", "CONTRIBUTING.md", "DESIGN.md", "SPEC.md", "STYLE.md", "STYLEGUIDE.md"}
@@ -139,6 +139,31 @@ def imports(text: str) -> list:
     return out
 
 
+def automatic_routes(root: Path, files) -> dict:
+    """Map each reachable file to its entry points and path filters, within the caller's vetted file list."""
+    allowed = set(files)
+    routes, pending, links = {}, [], {}
+    for name in sorted(allowed):
+        load = load_class(name, "")
+        if load in ("always", "folder"):
+            pending.append((name, (name, load, "")))
+        elif load == "on-demand" and ".agents" in PurePosixPath(name).parts:
+            text = (root / name).read_text(encoding="utf-8", errors="replace")
+            if load_class(name, text) == "path":
+                pending.append((name, (name, "path", frontmatter(text)["paths"])))
+    while pending:
+        name, route = pending.pop()
+        if route in routes.setdefault(name, set()):
+            continue
+        routes[name].add(route)
+        if name not in links:
+            text = (root / name).read_text(encoding="utf-8", errors="replace")
+            links[name] = [posixpath.normpath(posixpath.join(posixpath.dirname(name), imp))
+                           for imp in imports(text)]
+        pending.extend((target, route) for target in links[name] if target in allowed)
+    return routes
+
+
 def repo_files(repo: Path) -> list:
     out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=repo,
                          capture_output=True)
@@ -178,30 +203,20 @@ def scan(repo: Path, out_dir: Path, include: list, exclude: list) -> None:
         return stat.S_ISREG(info.st_mode)
 
     files = {f for f in repo_files(repo) if eligible(f)}
-    found = {}
+    routes = automatic_routes(repo, files)
+    rank = {k: i for i, k in enumerate(LOAD_ORDER)}
+    rows, table = [], []
     for f in sorted(files):
-        if not load_class(f, "") and not any(fnmatch.fnmatch(f, g) for g in include):
+        if f not in routes and not load_class(f, "") and not any(fnmatch.fnmatch(f, g) for g in include):
             continue
         text = (repo / f).read_text(encoding="utf-8", errors="replace")
-        load = load_class(f, text) or ("on-demand" if any(fnmatch.fnmatch(f, g) for g in include) else None)
-        if load:
-            found[f] = [load, text]
-    # Follow up to three import hops within the selected scope.
-    rank = {k: i for i, k in enumerate(LOAD_ORDER)}
-    for _ in range(3):
-        for f, (load, text) in list(found.items()):
-            if load not in ("always", "folder"):
-                continue
-            for imp in imports(text):
-                target = (PurePosixPath(f).parent / imp).as_posix()
-                target = str(PurePosixPath(*[p for p in PurePosixPath(target).parts if p != "."]))
-                if target in files and (target not in found or rank[found[target][0]] > rank[load]):
-                    found[target] = [load, (repo / target).read_text(encoding="utf-8", errors="replace")]
-    rows, table = [], []
-    for f, (load, text) in found.items():
-        units = [] if load == "record" else list(claims(text, load))
+        kind = load_class(f, text) or "on-demand"
+        load = min((entry[1] for entry in routes.get(f, ())), key=rank.get, default=kind)
+        units = [] if kind == "record" else list(claims(text, load))
         rows += [(f, *u) for u in units]
-        table.append((rank[load], -len(text.encode()), f, load, len(text.encode()), len(units)))
+        size = (repo / f).stat().st_size
+        startup = size if load == "always" else sum(u[4] for u in units if u[1] == "always")
+        table.append((rank[load], -size, f, load, size, startup, len(units)))
     table.sort()
     out_dir.mkdir(parents=True, exist_ok=False)
     with open(out_dir / "claims.tsv", "x", encoding="utf-8", newline="\n") as tsv:
@@ -211,16 +226,13 @@ def scan(repo: Path, out_dir: Path, include: list, exclude: list) -> None:
             flat = flat if len(flat) <= 240 else flat[:239] + "…"
             heading = re.sub(r"[\t\n]", " ", section)
             tsv.write(f"{i}\t{f}\t{line}\t{load}\t{size}\t{heading}\t{flat}\n")
-    print("| Load | Bytes | ~Tokens | Claims | File |\n|---|---:|---:|---:|---|")
-    for _, _, f, load, size, n in table:
-        print(f"| {load} | {size:,} | {size // 4:,} | {n} | `{f}` |")
-    totals = {}
-    for _, _, _, load, size, _ in table:
-        totals[load] = totals.get(load, 0) + size
-    always = sum(r[5] for r in rows if r[2] == "always")
-    print("\nBy file: " + ", ".join(f"{k} {v / 1024:.1f} KB" for k, v in sorted(totals.items(), key=lambda kv: rank[kv[0]])))
-    print(f"scan: {len(table)} files, {len(rows)} claims in {out_dir / 'claims.tsv'}; always loaded, skill and agent "
-          f"descriptions included: {always / 1024:.1f} KB (~{always // 4:,} tokens in every session)")
+    print("| Body load | File bytes | ~Startup bytes | ~File tokens | Claims | File |\n|---|---:|---:|---:|---:|---|")
+    for _, _, f, load, size, startup, n in table:
+        print(f"| {load} | {size:,} | {startup:,} | {size // 4:,} | {n} | `{f}` |")
+    total = sum(row[4] for row in table)
+    always = sum(row[5] for row in table)
+    print(f"scan: {len(table)} files ({total:,} bytes), {len(rows)} claims in {out_dir / 'claims.tsv'}; "
+          f"estimated startup including descriptions: {always:,} bytes (~{always // 4:,} tokens)")
 
 
 def expand(spec: str) -> list:
@@ -258,23 +270,19 @@ def summarize(claims_path: Path, classes_path: Path) -> int:
         r = rows[i]
         by_class[cls][0] += 1
         by_class[cls][1] += r["bytes"]
-        f = files.setdefault(r["file"], [r["load"], 0, 0])
-        f[1] += r["bytes"]
-        f[2] += r["bytes"] if cls in KEPT else 0
+        key = (r["file"], r["load"])
+        files[key] = files.get(key, 0) + r["bytes"]
     print("| Class | Claims | Bytes |\n|---|---:|---:|")
     for c in CLASSES:
         print(f"| {c} | {by_class[c][0]} | {by_class[c][1]:,} |")
-    print("\n| File | Load | Bytes now | Bytes kept |\n|---|---|---:|---:|")
-    for f, (load, now, kept) in sorted(files.items()):
-        print(f"| `{f}` | {load} | {now:,} | {kept:,} |")
-    always_now = sum(r["bytes"] for i, r in rows.items() if r["load"] == "always")
-    always_kept = sum(r["bytes"] for i, r in rows.items() if r["load"] == "always" and assigned.get(i) in KEPT)
+    print("\n| File | Load | Classified claim bytes |\n|---|---|---:|")
+    for (f, load), size in sorted(files.items()):
+        print(f"| `{f}` | {load} | {size:,} |")
     for e in errors:
         print(e, file=sys.stderr)
     if missing:
         print(f"unclassified: {','.join(map(str, missing[:40]))}{' ...' if len(missing) > 40 else ''}", file=sys.stderr)
-    print(f"summarize: {len(assigned)}/{len(rows)} claims classified; always loaded {always_now / 1024:.1f} KB now, "
-          f"{always_kept / 1024:.1f} KB kept before rewording; {len(errors)} errors")
+    print(f"summarize: {len(assigned)}/{len(rows)} claims classified; {len(errors)} errors")
     return 1 if errors or missing else 0
 
 

@@ -38,7 +38,7 @@ and estimates how much each fix could save.
 
 | &numsp;&numsp;&numsp;&numsp;&numsp;&numsp;&numsp;&numsp;Skill&numsp;&numsp;&numsp;&numsp;&numsp;&numsp;&numsp;&numsp; | What it does | Last updated |
 |---|---|---|
-| [`context-audit`](skills/context-audit/SKILL.md) | Reviews the instructions agents read for conflicts, duplication and outdated guidance. Can compare alternatives in isolated trials. | <a href="https://github.com/nyaridev/agent-kit/commits/main/skills/context-audit"><img src="https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Fcontext-audit&amp;label=&amp;color=555555&amp;style=flat-square&amp;display_timestamp=committer" alt="context-audit commit history" height="32"></a> |
+| [`context-audit`](skills/context-audit/SKILL.md) | Reviews one instruction or audits project guidance for conflicts, broken links and duplication. Can compare alternatives in isolated trials. | <a href="https://github.com/nyaridev/agent-kit/commits/main/skills/context-audit"><img src="https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Fcontext-audit&amp;label=&amp;color=555555&amp;style=flat-square&amp;display_timestamp=committer" alt="context-audit commit history" height="32"></a> |
 | [`improve-skill`](skills/improve-skill/SKILL.md) | Researches a skill, presents findings and waits for approval. Then it applies agreed changes and tests the same cases with no skill, the original and the revision. | <a href="https://github.com/nyaridev/agent-kit/commits/main/skills/improve-skill"><img src="https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Fimprove-skill&amp;label=&amp;color=555555&amp;style=flat-square&amp;display_timestamp=committer" alt="improve-skill commit history" height="32"></a> |
 
 ### Art and creative design
@@ -76,6 +76,7 @@ Ask in plain words ("plan the architecture for…") or call it:
 /learn-art-style learn the layout and typography of this website from its desktop and mobile views
 /learn-art-style use these inventory screens to explain how a new crafting menu should look
 /learn-art-style compare these shader captures and explain how to match the rim light as the camera moves
+/context-audit does the release rule in AGENTS.md still point to the right check?
 /context-audit our AGENTS.md and project rules have grown, which parts do agents actually need?
 /find-bottlenecks how long do builds and tests take, and where could we save the most time each day?
 /find-bottlenecks why does opening a large project freeze the app?

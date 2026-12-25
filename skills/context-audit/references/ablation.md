@@ -1,15 +1,42 @@
-# The ablation eval
+# Compare instruction sets
 
-## Contents
+Use this workflow only for a requested evaluation. For supplied results, go straight to
+[the comparison rule](#the-comparison-rule). Keep inconclusive evidence and stop there.
 
-- prereg.json
-- Agent command
-- Tasks, rubric and probes
-- Isolation
-- Leak audit
-- The comparison rule
-- Gate 2 report
-- Gate 3 report
+## Plan before running
+
+Use Python 3.10+ and a clean, approved commit. Draft in chat or an approved fresh private
+folder outside the repository. Review commands and adapters as code. Use an externally
+isolated headless agent with a full tool transcript. Session subagents and summaries
+cannot establish isolation or coverage.
+
+1. Choose one or two representative tasks with held-out probes and an objective rubric.
+   Set the margin and replicates before any run. Keep the model, tools, task and limits fixed.
+2. Vary only the text under test. For a three-way study, start with the minimum (C), add
+   relevant domain guidance (B), then compare the full baseline (A). Keep unrelated and
+   unexercised guidance, its routes, the check command and all safeguards constant.
+3. Protect whole files with `protected` and required passages in replaced files with
+   `protected_text`. Verify how agents reach them in every condition. The runner checks
+   recognized local imports and load scopes. Verify runtime behavior separately.
+4. Show the conditions, prompts, rubric, probes, comparison rule, protections and coverage
+   gaps. Give task × condition × replicate counts, judge calls, preparation and probe costs,
+   duration, storage, retries, tools, isolation and data transfers. Get explicit authorization
+   before preparation, setup, runs or grading. Honor narrower approval.
+
+## Run the approved steps
+
+Use `python <skill>/scripts/ablate.py` with the following arguments in order.
+
+1. `prepare --approved-isolated <prereg.json>` verifies snapshots, protections and probe
+   outcomes before and after the reference change. Stop on failure.
+2. `run --approved-isolated <prereg.json> --pilot` counts toward the total. Check transcript
+   coverage, isolation, diff and projected cost. Stop on failure or if limits would be exceeded.
+3. `run --approved-isolated <prereg.json>` completes remaining attempts. Repeating can retry
+   failed runs within budget. A changed setup or task requires a fresh study.
+4. `audit <prereg.json>` identifies outside reads, missing coverage and context differences.
+   Resolve suspected leaks before sharing any material with a judge.
+5. `grade --approved-isolated <prereg.json>` sends reviewed artifacts to the separate blind judge.
+6. `score <prereg.json>` writes `scorecard.md` and `verdict.json`. Check the evidence below.
 
 ## prereg.json
 
@@ -61,7 +88,7 @@ The run folder holds `prereg.json` and everything it names. Only `repo` may refe
 | `repo`, `base` | The repo, and the commit every snapshot comes from. The tree must be clean. |
 | `text_files` | Every path under test. A condition may change only these. |
 | `protected` | Guardrails: in every condition, never dropped or replaced. |
-| `protected_text` | Guardrail lines inside a file that conditions replace, by file. `prepare` refuses a condition missing one (wrapping doesn't matter) and a file that doesn't load on its own. |
+| `protected_text` | Guardrail lines inside a file that conditions replace, by file. `prepare` refuses a condition missing one (wrapping doesn't matter) or losing its original automatic route. |
 | `covered` | On-demand files the tasks need. Non-use is a coverage gap only. `prepare` refuses files that load on their own (root, folder and path-scoped rules): no transcript shows those read. |
 | `conditions` | Smallest first. `drop` removes paths; `replace` swaps a file for one in the run folder. |
 | `tasks[].prompt` | What the user would type, word for word. |
@@ -105,7 +132,7 @@ The run folder holds `prereg.json` and everything it names. Only `repo` may refe
   4. Write the prompt from the commit message or issue, the way the user would ask, with no hints from the diff.
 - **The natural prompt wins over the test.** Don't add what the user wouldn't say (where the code goes, which helper
   to use): a prompt that states a decision leaves the text about it nothing to show. When the natural ask, or a name the
-  probes need, already states one, the line about it is untested by this task: count it as uncovered at gate 2.
+  probes need, already states one, the line about it is untested by this task: report it as uncovered.
 - **Or a fresh task:** write the reference solution and the probe tests before any run.
 - **Stress the edges.** Split probes so partial work earns partial points, and add at least one for an edge case or a
   failure path, and one for the case the text under test is about.
@@ -130,9 +157,9 @@ What `prepare` and `run` do, and why:
 
 `audit.md` has three parts:
 
-- **Opened counts** per text file and condition. `absent` means the file isn't in that condition. Files that load on
-  their own (root, folder and path-scoped rules, and what they import) reach the agent without a read, so they're never
-  listed as unopened: only the ablation shows what they're worth.
+- **Opened counts** per text file and condition. `absent` means the file isn't in that condition.
+  The runner infers automatic loads from the full baseline's paths, scopes and Markdown imports.
+  Verify that the runtime supports those routes. A missing read alone says little about their value.
 - **Reads outside the copy.** Reads of the original repo or the run folder are leaks: fix the setup and start over
   from `prepare`. Reads of system or temp paths are usually harmless; say which.
 - **Context that differs:** tools, skills, commands and MCP servers each condition started with. Skill lists differ
@@ -149,13 +176,11 @@ transcripts, ranges wider than the margin or all-zero results cannot justify edi
 even with a complete score. Keep the approved configuration, snapshot and outputs private and unchanged.
 Use a fresh folder after correcting any flaw. Do not select only favorable reruns.
 
-## Gate 2 report
+## Report and apply
 
-Show each condition, guardrails, uncovered material, prompt, probes, rubric, comparison rule and resource limits.
-Obtain approval for preparation and execution separately if only part is requested. The runner assumes reviewed
-inputs and an externally isolated environment. Never invoke setup to prove it is safe.
-
-## Gate 3 report
-
-Show the actual scores, costs, limitations and evidence for each proposed edit. An unread file stays in place.
-No verdict applies changes. Ask only for supported changes, with affected paths and acceptance checks.
+Report scores and ranges, coverage, costs, leaks and failures. A comparison ranks bundles.
+It cannot establish that an individual line was harmful. Retain unread and untested material.
+If inconclusive, recommend no cuts from the study. Otherwise, give separate evidence and
+acceptance checks for each proposed revision by path. Wait for approval before applying
+any of them. Check for overlapping edits, verify agreed changes and report remaining risks.
+Leave private trial files for the user.
