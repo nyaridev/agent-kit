@@ -23,31 +23,31 @@ and estimates how much each fix could save.
 
 | Skill | What it does | Last updated |
 |---|---|---|
-| [`architect`](skills/architect/SKILL.md) | Plans software architecture, feature boundaries and migrations. Identifies the fastest checks that protect existing behavior. | 2026-12-25 |
-| [`find-bottlenecks`](skills/find-bottlenecks/SKILL.md) | Measures delays in apps, builds and tests. Ranks fixes by how much time they could save. | 2026-12-25 |
-| [`reverse-engineer`](skills/reverse-engineer/SKILL.md) | Studies authorized local software and file formats to explain behavior or plan offline compatibility work. | 2026-12-19 |
+| [`architect`](skills/architect/SKILL.md) | Plans software architecture, feature boundaries and migrations. Identifies the fastest checks that protect existing behavior. | [![architect commit history](https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Farchitect&label=&color=555555&style=flat-square&display_timestamp=committer)](https://github.com/nyaridev/agent-kit/commits/main/skills/architect) |
+| [`find-bottlenecks`](skills/find-bottlenecks/SKILL.md) | Measures delays in apps, builds and tests. Ranks fixes by how much time they could save. | [![find-bottlenecks commit history](https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Ffind-bottlenecks&label=&color=555555&style=flat-square&display_timestamp=committer)](https://github.com/nyaridev/agent-kit/commits/main/skills/find-bottlenecks) |
+| [`reverse-engineer`](skills/reverse-engineer/SKILL.md) | Studies authorized local software and file formats to explain behavior or plan offline compatibility work. | [![reverse-engineer commit history](https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Freverse-engineer&label=&color=555555&style=flat-square&display_timestamp=committer)](https://github.com/nyaridev/agent-kit/commits/main/skills/reverse-engineer) |
 
 ### Code review and testing
 
 | Skill | What it does | Last updated |
 |---|---|---|
-| [`project-audit`](skills/project-audit/SKILL.md) | Investigates hidden behavior, blocked features, regressions and unreliable research. Presents evidence before repairs. | 2026-12-19 |
-| [`slop-audit`](skills/slop-audit/SKILL.md) | Finds unnecessary complexity, duplicated code and tests that miss regressions, fail intermittently or slow down CI. | 2026-12-25 |
+| [`project-audit`](skills/project-audit/SKILL.md) | Investigates hidden behavior, blocked features, regressions and unreliable research. Presents evidence before repairs. | [![project-audit commit history](https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Fproject-audit&label=&color=555555&style=flat-square&display_timestamp=committer)](https://github.com/nyaridev/agent-kit/commits/main/skills/project-audit) |
+| [`slop-audit`](skills/slop-audit/SKILL.md) | Finds unnecessary complexity, duplicated code and tests that miss regressions, fail intermittently or slow down CI. | [![slop-audit commit history](https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Fslop-audit&label=&color=555555&style=flat-square&display_timestamp=committer)](https://github.com/nyaridev/agent-kit/commits/main/skills/slop-audit) |
 
 ### Agent instructions and skills
 
 | Skill | What it does | Last updated |
 |---|---|---|
-| [`context-audit`](skills/context-audit/SKILL.md) | Reviews the instructions agents read for conflicts, duplication and outdated guidance. Can compare alternatives in isolated trials. | 2026-12-19 |
-| [`improve-skill`](skills/improve-skill/SKILL.md) | Researches a skill, presents findings and waits for approval. Then it applies agreed changes and tests the same cases with no skill, the original and the revision. | 2026-12-25 |
+| [`context-audit`](skills/context-audit/SKILL.md) | Reviews the instructions agents read for conflicts, duplication and outdated guidance. Can compare alternatives in isolated trials. | [![context-audit commit history](https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Fcontext-audit&label=&color=555555&style=flat-square&display_timestamp=committer)](https://github.com/nyaridev/agent-kit/commits/main/skills/context-audit) |
+| [`improve-skill`](skills/improve-skill/SKILL.md) | Researches a skill, presents findings and waits for approval. Then it applies agreed changes and tests the same cases with no skill, the original and the revision. | [![improve-skill commit history](https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Fimprove-skill&label=&color=555555&style=flat-square&display_timestamp=committer)](https://github.com/nyaridev/agent-kit/commits/main/skills/improve-skill) |
 
 ### Art and creative design
 
 | Skill | What it does | Last updated |
 |---|---|---|
-| [`learn-art-style`](skills/learn-art-style/SKILL.md) | Turns visual references into reusable style rules and checks for new artwork. | 2026-12-24 |
-| [`asset-pipeline`](skills/asset-pipeline/SKILL.md) | Chooses tools and plans production for a set of assets, from initial previews to batch work. | 2026-12-24 |
-| [`naming`](skills/naming/SKILL.md) | Suggests names, compares finalists and matches an existing style. Applies approved display changes while preserving IDs and flags replacements that drop required placeholders. | 2026-12-25 |
+| [`learn-art-style`](skills/learn-art-style/SKILL.md) | Turns visual references into reusable style rules and checks for new artwork. | [![learn-art-style commit history](https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Flearn-art-style&label=&color=555555&style=flat-square&display_timestamp=committer)](https://github.com/nyaridev/agent-kit/commits/main/skills/learn-art-style) |
+| [`asset-pipeline`](skills/asset-pipeline/SKILL.md) | Chooses tools and plans production for a set of assets, from initial previews to batch work. | [![asset-pipeline commit history](https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Fasset-pipeline&label=&color=555555&style=flat-square&display_timestamp=committer)](https://github.com/nyaridev/agent-kit/commits/main/skills/asset-pipeline) |
+| [`naming`](skills/naming/SKILL.md) | Suggests names, compares finalists and matches an existing style. Applies approved display changes while preserving IDs and flags replacements that drop required placeholders. | [![naming commit history](https://img.shields.io/github/last-commit/nyaridev/agent-kit?path=skills%2Fnaming&label=&color=555555&style=flat-square&display_timestamp=committer)](https://github.com/nyaridev/agent-kit/commits/main/skills/naming) |
 
 ## Install
 
