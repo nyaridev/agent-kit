@@ -33,20 +33,23 @@ the first unfinished approved step. Do not restart the audit or request the same
 - If evidence suggests ongoing loss or exposure, warn the user promptly with the affected boundary and
   safest containment option. Pause risky steps. Containment still needs appropriate authorization.
 
-## 2. Map the system before judging it
+## 2. Match coverage to the request
 
-Build a compact coverage map. For each major component, record its responsibility, caller, effective
-configuration, state or output, critical dependencies and evidence inspected. Include relevant hidden
-configuration, nested scopes and automation. Identify the source of truth behind generated copies.
-For large trees, cover every major subsystem, prioritize high-impact paths and name sampled or opaque areas.
+- **Focused question:** Trace the requested behavior through its callers, settings and consumers.
+  Follow another component only when evidence connects it to the answer. State what remains outside scope.
+- **Full audit:** Map every major subsystem and cover all relevant areas below, even if the initial
+  suspicion proves false. Prioritize high-impact paths and identify sampled or inaccessible areas.
+
+For each component in scope, note its responsibility, caller, effective configuration, state or output,
+critical dependencies and evidence inspected. Include relevant hidden configuration, nested scopes and
+automation. Identify the source of truth behind generated copies.
 
 Trace important capabilities forward from entry point to observable result and backward from the promised
 result or test to the mechanism that produces it. Include a failure or fallback path. Compare deployed
 defaults, development settings and documented behavior where they differ. If history is available, use it
 to locate changes and rationale. Avoid claiming a regression without a comparable earlier state.
 
-Use [the review guide](references/review.md) for the applicable areas. A full audit covers all relevant
-areas even when the user's first suspicion proves false.
+Use [the review guide](references/review.md) for the applicable areas.
 
 | Area | Question to resolve |
 |---|---|
@@ -75,17 +78,22 @@ Lead with the highest-impact supported result. Report scope, evidence used, chec
 and any user concern ruled out. Distinguish inspected, sampled and unreviewed areas. Keep the report in
 the conversation unless another destination was requested.
 
-- For each finding give an ID, severity based on impact and reach, confidence, a precise location
-  (relative path and line, symbol or record), trigger, actual vs expected result, strongest counterevidence,
-  and a minimal correction with a check. Group symptoms under their shared cause.
+- For each confirmed finding give an ID, severity based on impact and reach, confidence, a precise location
+  (relative path and line, symbol or record), trigger, actual vs expected result and strongest counterevidence.
+  Group symptoms under their shared cause.
 - Rank active loss, exposure and corrupted decisions ahead of bounded inefficiency. State who is affected,
   how often and whether recovery is possible. High impact can deserve urgent verification even when
   confidence is low. Keep that uncertainty visible.
-- Keep unresolved leads separate. If the evidence is insufficient, explain what remains unknown.
-  If nothing material was found, say so briefly with coverage and limits. End there. No invented issues,
-  score, cleanup backlog or empty milestones. Never certify a project free of malicious behavior.
-- When action is warranted, show the plan below before making changes. For leads alone, propose only
-  the verification needed. Respect a request for findings only.
+- Report unresolved leads separately with the missing fact and smallest safe check. A lead warrants
+  verification only. Never certify a project free of malicious behavior.
+
+If there are no material findings or unresolved leads, give a brief verdict with coverage and limits
+and stop. Skip scores, cleanup backlogs and empty milestones. For **findings only**, stop after reporting
+the evidence and any unresolved leads. Omit corrections, repair checks, milestones and approval requests.
+
+Otherwise, propose a minimal correction and check for each confirmed cause. Where a constraint applies
+across entry points, verify it holds for every reachable route, including explicit overrides. Keep valid
+uses working. If only leads remain, limit the plan to verification.
 
 ### Milestone plan
 

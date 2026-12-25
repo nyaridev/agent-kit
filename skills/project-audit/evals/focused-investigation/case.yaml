@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: focused-investigation
+expected_outcome: |
+  Trace the archive setting through the scheduled worker. Explain the difference from preview and keep the verdict limited to the requested path.

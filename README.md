@@ -82,7 +82,8 @@ Ask in plain words ("plan the architecture for…") or call it:
 /find-bottlenecks why does opening a large project freeze the app?
 /improve-skill review architect for conflicting instructions and unnecessary steps. Propose changes only.
 /improve-skill update asset-pipeline after checking current tool support. Compare the old and new workflows.
-/project-audit check whether the research rules block permitted work and verify the reported results
+/project-audit check only whether the nightly archive honors the retention setting. Findings only.
+/project-audit audit the whole study, check whether the rules block permitted work and verify the reported results
 /slop-audit review this diff for unnecessary wrappers and tests that would pass even if the feature broke
 /slop-audit this test missed a bug at 11 seats. Is the assertion weak or are we missing a case?
 /slop-audit which tests slow down CI, and which ones caught real regressions?

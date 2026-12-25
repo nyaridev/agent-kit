@@ -42,6 +42,9 @@ release automation, startup paths, update mechanisms and privileged operations r
 - Map trigger → effective permissions → data or state touched → destination → user visibility.
   Compare the chain with the promised behavior. Check for unexpected retention, silent replacement of
   local data, unapproved destinations or conditions that hide failure.
+- Check the constraint where the side effect happens. For example, hiding a Save button in read-only
+  mode leaves a gap if a keyboard shortcut still writes the file. Check both routes in read-only mode
+  and preserve ordinary saves in edit mode.
 - Compare manifests, lock records, generated output and selected artifacts where available. Record unexplained
   divergence and missing provenance. A dependency name, opaque blob or unfamiliar encoding is a lead at most.
 - Distinguish an attempted operation from verified completion. For example, an enabled upload step proves
