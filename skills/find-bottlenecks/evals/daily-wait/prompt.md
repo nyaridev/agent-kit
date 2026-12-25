@@ -8,8 +8,8 @@ allowed_tools: [Read, Skill]
 Use $find-bottlenecks. Which experiment should we pursue first to reduce my daily wait?
 Use only this timing summary. Both experiments cost the same to implement. No edits.
 
-I wait for 40 local rebuilds and 3 CI runs each day, at separate times. These are medians
-of five runs each on identical inputs. Both experiments passed the same checks.
+I wait for 40 local rebuilds and 3 CI runs each day, at separate times. Each duration
+was the same across five runs on identical inputs. Both experiments passed the same checks.
 
 - A local rebuild after changing a label takes 12 s. Reusing the unchanged icon bundle
   brings it to 8 s.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: timing-only
+expected_outcome: |
+  Give the typical warm rebuild duration and sample context, then stop.

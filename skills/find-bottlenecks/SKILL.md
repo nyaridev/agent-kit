@@ -37,8 +37,13 @@ when the sample supports it.
   without authorization.
 - Separate cold and warm runs. Keep inputs, worker counts and other conditions comparable.
   Repeat inexpensive samples and give the count, median and range. Label a single run as such.
-  Count failed runs and retries separately from successful durations. Avoid expensive repeats
-  once the next useful check is a narrower trace.
+  Avoid expensive repeats once the next useful check is a narrower trace.
+- Count failures and retries separately. When someone waits for success, report the full
+  elapsed time from the original trigger, including failed attempts and backoff. Give the
+  successful attempt's duration separately.
+
+If the user asked only how long it takes, stop after the duration, measurement context and
+any limits that affect the answer. Continue for questions about causes or improvements.
 
 ## Explain the delay
 
@@ -50,6 +55,12 @@ file and symbol, job or trace span. Check a competing explanation with the cheap
 Count overlapping work once. If parallel jobs take 90 s and 80 s and both must finish, cutting
 30 s from the first saves only 10 s at that join. Include downstream dependencies and any work
 shifted to a later step. Keep compute cost separate from time a person actually waits.
+
+For matched runs, work out the end-to-end wait before and after each change for each input.
+Summarize the differences. For average daily savings, weight them by how often each input
+occurs. Separate job medians lose which jobs overlapped and which finished last. If that's
+all you have, label any projection as conditional. If the ranking could change, say which
+per-run timings would settle it.
 
 ## Recommend what to change first
 
